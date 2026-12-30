@@ -17,7 +17,6 @@ const (
 	MatchAbandoned MatchStatus = "abandoned"
 )
 
-// Match is one play of a Game from start to result.
 type Match struct {
 	ID int64 `json:"id"`
 	// RoomID is nil for a Single-player Match.
@@ -26,9 +25,9 @@ type Match struct {
 	// State holds what Players may not see, so it never goes to a browser.
 	State  db.JSON[jsontext.Value] `json:"-"`
 	Status MatchStatus             `json:"status"`
-	// Hidden keeps the result from being announced, as the Room was hidden when the Match
-	// ended, or has been since.
-	Hidden bool `json:"hidden"`
+	// Hidden keeps the result from ever being announced, as the Room was hidden when the
+	// Match ended.
+	Hidden bool `json:"hidden" db:",default"`
 	// TimeLimit is in seconds. It, Penalty and Deadline are nil for a Single-player Match,
 	// and Deadline once the Match is over.
 	TimeLimit *int           `json:"time_limit"`
@@ -42,8 +41,7 @@ type Match struct {
 	Players []MatchPlayer `json:"players,omitzero" model:"has_many"`
 }
 
-// MatchPlayer is a Player's place in a Match. A Player is recognised by their Account,
-// or else by the key in their session, so only one of UserID and GuestKey is set.
+// MatchPlayer is a Player's place in a Match. Only one of UserID and GuestKey is set.
 type MatchPlayer struct {
 	ID       int64   `json:"id"`
 	MatchID  int64   `json:"match_id"`
@@ -56,4 +54,8 @@ type MatchPlayer struct {
 	Outcome   *games.Outcome `json:"outcome"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
+}
+
+func (p MatchPlayer) Identity() Identity {
+	return Identity{UserID: p.UserID, GuestKey: p.GuestKey}
 }

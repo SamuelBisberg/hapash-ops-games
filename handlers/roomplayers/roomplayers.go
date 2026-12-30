@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/handlers/rooms"
 	"app/models"
 	"app/rules"
 	"app/support/guest"
@@ -83,15 +84,12 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func turnedAway(err error) *web.Response {
-	refusal, ok := errors.AsType[actions.Refusal](err)
 	switch {
-	case !ok:
-		return web.Fail(err)
-	case refusal == actions.HostRemoves:
+	case errors.Is(err, actions.HostRemoves):
 		return web.Abort(http.StatusForbidden)
-	case refusal == actions.NicknameInRoom:
-		return web.Invalid("nickname", refusal.Error())
+	case errors.Is(err, actions.NicknameInRoom):
+		return rooms.Refused("nickname", err)
 	default:
-		return web.RedirectRoute("home").WithError("code", refusal.Error())
+		return rooms.TurnedAway(err)
 	}
 }

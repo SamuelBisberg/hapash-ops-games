@@ -2,8 +2,6 @@
 package roompicks
 
 import (
-	"errors"
-
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -34,12 +32,5 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	err = actions.PickPlayers(r, room, actions.CurrentPlayer(r), form.Players)
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("pick", refusal.Error())
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "pick", err)
 }

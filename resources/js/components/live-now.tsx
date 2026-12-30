@@ -83,7 +83,6 @@ function counted(count: number, noun: string) {
     return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-/** What the Player can do about a listed Match. */
 function Join({ match: { room, game, full, yours } }: { match: LiveMatch }) {
     const url = `/live/${room}/join-request`;
 

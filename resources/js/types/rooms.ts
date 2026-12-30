@@ -18,3 +18,15 @@ export interface RoomMatch<Board> {
         outcome: 'won' | 'lost' | 'draw' | null;
     }[];
 }
+
+/** A Player in a Room, as one of those in it sees them. */
+export interface RoomPlayer {
+    id: number;
+    nickname: string;
+    host: boolean;
+    you: boolean;
+    ready: boolean;
+    plays: boolean;
+    /** True for those who aren't in the Match being played. */
+    waits: boolean;
+}

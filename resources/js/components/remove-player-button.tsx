@@ -14,8 +14,14 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 
-/** The Host's way to put a Player out of the Room, which they are asked to confirm. */
-export function RemovePlayerButton({ code, player }: { code: string; player: { id: number; nickname: string } }) {
+interface Props {
+    code: string;
+    player: { id: number; nickname: string };
+    /** True when they are in the Match being played, which removing them loses them. */
+    losesTheMatch: boolean;
+}
+
+export function RemovePlayerButton({ code, player, losesTheMatch }: Props) {
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -28,7 +34,9 @@ export function RemovePlayerButton({ code, player }: { code: string; player: { i
                     <DialogTitle>
                         Remove <bdi>{player.nickname}</bdi>?
                     </DialogTitle>
-                    <DialogDescription>They won&apos;t be able to come back to this Room.</DialogDescription>
+                    <DialogDescription>
+                        {losesTheMatch && 'They lose the Match. '}They won&apos;t be able to come back to this Room.
+                    </DialogDescription>
                 </DialogHeader>
                 <Form action={`/rooms/${code}/players/${player.id}`} method="delete" options={{ preserveScroll: true }}>
                     {({ processing }) => (

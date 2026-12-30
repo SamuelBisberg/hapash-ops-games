@@ -24,7 +24,7 @@ export function useResultPopUps() {
     }, []);
 
     return (results: MatchResult[]) => {
-        // An answer can arrive after the live view has gone.
+        // An answer can arrive after Live Now has been switched off.
         if (!here.current) {
             return;
         }

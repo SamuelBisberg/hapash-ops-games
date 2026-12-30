@@ -11,29 +11,16 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/web"
 
 	"app/models"
 	"app/services"
 	"app/support/games"
 )
 
-// CurrentMatchPlayer is the Player making the request, as they would sit down to a Match.
-func CurrentMatchPlayer(r *web.Request) models.MatchPlayer {
-	player := CurrentPlayer(r)
-	seated := models.MatchPlayer{UserID: player.UserID, GuestKey: player.GuestKey}
-	// A Guest is never asked for a Nickname to play alone.
-	if player.UserID != nil {
-		seated.Nickname = &player.Nickname
-	}
+const OnlySeat = 0
 
-	return seated
-}
-
-// CurrentSoloMatch returns the Single-player Match that player is at: the latest they
-// haven't abandoned, or nil.
-func CurrentSoloMatch(ctx context.Context, game games.ID, player models.MatchPlayer) (*models.Match, error) {
-	match, err := matchesOf(player, game).
+func CurrentSinglePlayerMatch(ctx context.Context, game games.ID, player Player) (*models.Match, error) {
+	match, err := matchesOf(player.Identity, game).
 		Where("status", "!=", models.MatchAbandoned).
 		OrderByDesc("id").
 		First(ctx)
@@ -47,17 +34,17 @@ func CurrentSoloMatch(ctx context.Context, game games.ID, player models.MatchPla
 	return &match, nil
 }
 
-// StartSoloMatch begins a Single-player Match, abandoning any that player left unfinished.
-func StartSoloMatch(ctx context.Context, game games.Game, player models.MatchPlayer) error {
+// StartSinglePlayerMatch also abandons any Match that player left unfinished.
+func StartSinglePlayerMatch(ctx context.Context, game games.Game, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		_, err := matchesOf(player, game.ID).
+		_, err := matchesOf(player.Identity, game.ID).
 			WhereEq("status", models.MatchPlaying).
 			Update(ctx, db.Values{"status": models.MatchAbandoned, "ended_at": date.Now(ctx)})
 		if err != nil {
 			return err
 		}
 
-		return startMatch(ctx, game, nil, []models.MatchPlayer{player})
+		return startMatch(ctx, game, nil, []Player{player})
 	})
 	if err != nil {
 		return fmt.Errorf("starting a Match: %w", err)
@@ -68,10 +55,8 @@ func StartSoloMatch(ctx context.Context, game games.Game, player models.MatchPla
 
 const tooLate games.Refusal = "Too late: the time ran out."
 
-// Choose applies the choice of a seat to a Match, and records the results once it is over.
 // The Match stays locked meanwhile, so that two choices can't overwrite each other.
-// step is the Turn or Round the choice was made in, or nil if the Player didn't say.
-// A choice that isn't allowed returns a [games.Refusal].
+// step is nil if the Player didn't say which Turn or Round they chose in.
 func Choose(ctx context.Context, matchID int64, seat, choice int, step *int) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		match, err := model.Query[models.Match]().WhereEq("id", matchID).LockForUpdate().First(ctx)
@@ -117,7 +102,6 @@ func Choose(ctx context.Context, matchID int64, seat, choice int, step *int) err
 	return nil
 }
 
-// MatchView is what the seat may see of a Match, and the Turn or Round it is at.
 func MatchView(ctx context.Context, match models.Match, seat int) (view any, step int, err error) {
 	state, err := matchState(ctx, match)
 	if err != nil {
@@ -127,22 +111,18 @@ func MatchView(ctx context.Context, match models.Match, seat int) (view any, ste
 	return state.View(seat), state.Step(), nil
 }
 
-func matchesOf(player models.MatchPlayer, game games.ID) *model.Builder[models.Match] {
+func matchesOf(player models.Identity, game games.ID) *model.Builder[models.Match] {
 	return playedBy(model.Query[models.Match]().WhereEq("game_id", game), player)
 }
 
-// playedBy narrows a query of Matches to those player was in.
-func playedBy(query *model.Builder[models.Match], player models.MatchPlayer) *model.Builder[models.Match] {
-	if player.UserID != nil {
-		return query.WhereRelationEq("players", "user_id", *player.UserID)
-	}
+func playedBy(query *model.Builder[models.Match], player models.Identity) *model.Builder[models.Match] {
+	column, value := player.Column()
 
-	return query.WhereRelationEq("players", "guest_key", *player.GuestKey)
+	return query.WhereRelationEq("players", column, value)
 }
 
-// startMatch seats players in the order given, from 0. A Room's Match takes its time
-// limit and penalty. room is nil for a Single-player Match, which has neither.
-func startMatch(ctx context.Context, game games.Game, room *models.Room, players []models.MatchPlayer) error {
+// room is nil for a Single-player Match.
+func startMatch(ctx context.Context, game games.Game, room *models.Room, players []Player) error {
 	seats := make([]int, len(players))
 	for seat := range seats {
 		seats[seat] = seat
@@ -168,8 +148,9 @@ func startMatch(ctx context.Context, game games.Game, room *models.Room, players
 	}
 
 	for seat, player := range players {
-		player.MatchID, player.Seat = match.ID, seat
-		if err := model.Create(ctx, &player); err != nil {
+		seated := player.matchPlayer()
+		seated.MatchID, seated.Seat = match.ID, seat
+		if err := model.Create(ctx, &seated); err != nil {
 			return err
 		}
 	}
@@ -186,7 +167,6 @@ func matchState(ctx context.Context, match models.Match) (games.State, error) {
 	return game.Rules.Load(match.State.V)
 }
 
-// saveState stores where a Match has got to, and its results once it is over.
 func saveState(ctx context.Context, match *models.Match, state games.State) error {
 	encoded, err := json.Marshal(state)
 	if err != nil {

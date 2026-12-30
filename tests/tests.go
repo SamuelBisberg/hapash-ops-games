@@ -47,5 +47,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		laraveltest.RefreshDatabase,
 	}, with...)
 
-	return laraveltest.New(t, bootstrap.Options(), with...)
+	// The clock stands still until a test moves it, as a machine's own clock may step
+	// backwards and reorder what happened...
+	return laraveltest.New(t, bootstrap.Options(), with...).Freeze()
 }

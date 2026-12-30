@@ -17,9 +17,11 @@ interface Props {
     nickname: string;
     /** True when the Host has turned down this Player's Join Request. */
     declined: boolean;
+    /** True when everyone left the Room before the Host answered it. */
+    lapsed: boolean;
 }
 
-export default function Join({ code, game, nickname, declined }: Props) {
+export default function Join({ code, game, nickname, declined, lapsed }: Props) {
     const { auth, errors } = usePage().props;
 
     return (
@@ -31,10 +33,14 @@ export default function Join({ code, game, nickname, declined }: Props) {
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                {declined && (
+                {(declined || lapsed) && (
                     <Alert variant="destructive">
                         <CircleAlertIcon />
-                        <AlertDescription>The Host declined your request to join.</AlertDescription>
+                        <AlertDescription>
+                            {declined
+                                ? 'The Host declined your request to join.'
+                                : 'Everyone left the Room before the Host answered you.'}
+                        </AlertDescription>
                     </Alert>
                 )}
                 <Form action={`/rooms/${code}/players`} method="post" disableWhileProcessing>

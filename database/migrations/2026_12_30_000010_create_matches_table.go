@@ -9,17 +9,13 @@ import (
 func createMatchesTable(ctx context.Context) error {
 	return schema.Create(ctx, "matches", func(table *schema.Blueprint) {
 		table.ID()
-		// Empty for a Single-player Match...
 		table.ForeignID("room_id").Nullable().Constrained().NullOnDelete()
 		table.String("game_id")
 		table.JSONB("state")
 		table.String("status")
-		// Keeps the result of a hidden Room's Match from being announced...
 		table.Boolean("hidden").Default(false)
-		// All empty for a Single-player Match, which has no time limit...
 		table.Integer("time_limit").Nullable()
 		table.String("penalty").Nullable()
-		// When the Turn or Round being played runs out of time...
 		table.Timestamp("deadline").Nullable()
 		table.Timestamp("started_at")
 		table.Timestamp("ended_at").Nullable()

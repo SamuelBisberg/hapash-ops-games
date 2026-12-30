@@ -224,3 +224,18 @@ func TestARoomThatDoesNotExistCannotBeAsked(t *testing.T) {
 		gil.Delete(path).AssertNotFound()
 	}
 }
+
+func TestARequestFromTheListLapsesWhenEveryoneHasLeftAndGivesNoCodeAway(t *testing.T) {
+	dana, noa, gil, code := liveRoom(t)
+	path := liveRequestPath(t, dana, code)
+	askToJoin(gil, path, "Gil")
+
+	leave(t, dana, code, "Dana")
+	leave(t, noa, code, "Noa")
+
+	gil.Get(path).
+		AssertRedirectToRoute("home").
+		AssertInvalidMessage("live", "Everyone left that Room before the Host answered you.").
+		AssertDontSee(code)
+	dana.AssertDatabaseHas("room_players", db.Values{"nickname": "Gil", "status": "lapsed"})
+}

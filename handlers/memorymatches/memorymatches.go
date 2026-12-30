@@ -6,10 +6,12 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"app/actions"
 	"app/models"
+	"app/rules"
 	"app/services"
 	"app/support/games"
 )
@@ -23,14 +25,14 @@ type CurrentMatch struct {
 }
 
 func Show(r *web.Request) *web.Response {
-	match, err := actions.CurrentSoloMatch(r, games.MemoryMatch, actions.CurrentMatchPlayer(r))
+	match, err := actions.CurrentSinglePlayerMatch(r, games.MemoryMatch, actions.CurrentPlayer(r))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	var shown *CurrentMatch
 	if match != nil {
-		view, _, err := actions.MatchView(r, *match, 0)
+		view, _, err := actions.MatchView(r, *match, actions.OnlySeat)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -50,14 +52,26 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("MemoryMatch", inertia.Props{"match": shown})
 }
 
-// Store starts a new Match.
 func Store(r *web.Request) *web.Response {
 	game, ok := services.From(r).OfferedGames().Find(games.MemoryMatch)
 	if !ok || !game.Playable {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	if err := actions.StartSoloMatch(r, game, actions.CurrentMatchPlayer(r)); err != nil {
+	player := actions.CurrentPlayer(r)
+	// A Guest is never asked for a Nickname to play alone, and an Account may have taken
+	// the one they went by since...
+	if player.UserID == nil && player.Nickname != "" {
+		failed, err := validation.Validate(r, &player, rules.Nickname(&player.Nickname, nil))
+		if err != nil {
+			return web.Fail(err)
+		}
+		if len(failed) > 0 {
+			player.Nickname = ""
+		}
+	}
+
+	if err := actions.StartSinglePlayerMatch(r, game, player); err != nil {
 		return web.Fail(err)
 	}
 

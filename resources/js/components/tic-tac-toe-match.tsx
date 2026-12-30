@@ -1,7 +1,6 @@
-import { router, usePage } from '@inertiajs/react';
 import { CircleIcon, HandshakeIcon, PartyPopperIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
 
+import { BackToLobby, ChoiceRefusal, useChoose } from '@/components/match-controls';
 import { TimeLeft } from '@/components/time-left';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -30,24 +29,11 @@ interface Props {
 }
 
 export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
-    const { choice: refusal } = usePage().props.errors;
-    const [choosing, setChoosing] = useState(false);
+    const take = useChoose(code, match.step);
 
     const { squares, turn, line } = match.board;
     const players = [...match.players].sort((a, b) => a.seat - b.seat);
     const myTurn = players.some((player) => player.you && player.seat === turn);
-
-    function take(square: number) {
-        if (choosing) {
-            return;
-        }
-
-        router.post(
-            `/rooms/${code}/choices`,
-            { choice: square, step: match.step },
-            { preserveScroll: true, onStart: () => setChoosing(true), onFinish: () => setChoosing(false) },
-        );
-    }
 
     return (
         <div className="mx-auto flex w-full max-w-xs flex-col gap-4">
@@ -103,12 +89,8 @@ export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
                     );
                 })}
             </ul>
-            {refusal && !match.finished && (
-                <Alert variant="destructive">
-                    <AlertDescription>{refusal}</AlertDescription>
-                </Alert>
-            )}
-            {match.finished && <Button onClick={onLeaveResult}>Back to Lobby</Button>}
+            {!match.finished && <ChoiceRefusal />}
+            {match.finished && <BackToLobby onClick={onLeaveResult} />}
         </div>
     );
 }

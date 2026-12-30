@@ -11,14 +11,17 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	"app/events"
+	"app/handlers/rooms"
 	"app/models"
 	"app/rules"
 	"app/services"
 	"app/support/guest"
 )
 
-const declined = "The Host declined your request to join."
+const (
+	declined = "The Host declined your request to join."
+	lapsed   = "Everyone left that Room before the Host answered you."
+)
 
 type NewJoinRequest struct {
 	// Nickname is what a Guest asks to be called. An Account uses its own.
@@ -46,15 +49,11 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	err = actions.AskFromList(r, room, player)
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		if refusal == actions.NicknameInRoom {
-			return web.Invalid("nickname", refusal.Error())
-		}
-
-		return web.Invalid("live", refusal.Error())
+	if errors.Is(err, actions.NicknameInRoom) {
+		return rooms.Refused("nickname", err)
 	}
 	if err != nil {
-		return web.Fail(err)
+		return rooms.Refused("live", err)
 	}
 	if player.UserID == nil {
 		guest.RememberNickname(r, player.Nickname)
@@ -63,7 +62,6 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("live.join-request", room.ID)
 }
 
-// Show is the wait for the Host's answer, and leads on from it once there is one.
 func Show(r *web.Request) *web.Response {
 	room, err := model.Query[models.Room]().FromRoute(r, "room")
 	if err != nil {
@@ -89,14 +87,11 @@ func Show(r *web.Request) *web.Response {
 		}
 		game, _ := services.From(r).Games.Find(room.GameID)
 
-		return inertia.Render("rooms/Waiting", inertia.Props{
-			"channel": events.RoomChannel(room.ID),
-			"room":    room.ID,
-			"game":    game,
-			"request": inertia.Props{"id": place.ID, "nickname": place.Nickname},
-		})
+		return rooms.Waiting(room, game, place, inertia.Props{"room": room.ID})
 	case models.RoomDeclined:
 		return backToTheHub(declined)
+	case models.RoomLapsed:
+		return backToTheHub(lapsed)
 	case models.RoomRemoved:
 		return backToTheHub(actions.RemovedPlayer.Error())
 	default:
@@ -104,7 +99,6 @@ func Show(r *web.Request) *web.Response {
 	}
 }
 
-// Destroy cancels the request.
 func Destroy(r *web.Request) *web.Response {
 	room, err := model.Query[models.Room]().FromRoute(r, "room")
 	if err != nil {

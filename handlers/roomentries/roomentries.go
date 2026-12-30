@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/handlers/rooms"
 	"app/rules"
 )
 
@@ -20,7 +21,6 @@ func (f *NewRoomEntry) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Code, rule.Required).Label("Room code"))
 }
 
-// Store puts a Player with a Nickname straight into the Room, and asks anyone else for one.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[NewRoomEntry]()
 	if err != nil {
@@ -29,7 +29,7 @@ func Store(r *web.Request) *web.Response {
 
 	room, member, err := actions.FindRoom(r, form.Code)
 	if err != nil {
-		return turnedAway(err)
+		return rooms.Refused("code", err)
 	}
 
 	show := web.RedirectRoute("rooms.show", room.Code)
@@ -54,16 +54,8 @@ func Store(r *web.Request) *web.Response {
 		return show.WithError("nickname", actions.NicknameInRoom.Error())
 	}
 	if err != nil {
-		return turnedAway(err)
+		return rooms.Refused("code", err)
 	}
 
 	return show
-}
-
-func turnedAway(err error) *web.Response {
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("code", refusal.Error())
-	}
-
-	return web.Fail(err)
 }

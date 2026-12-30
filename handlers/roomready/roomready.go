@@ -2,8 +2,6 @@
 package roomready
 
 import (
-	"errors"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -25,12 +23,5 @@ func set(r *web.Request, ready bool) *web.Response {
 	}
 
 	err = actions.SetReady(r, room, actions.CurrentPlayer(r), ready)
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("ready", refusal.Error())
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "ready", err)
 }

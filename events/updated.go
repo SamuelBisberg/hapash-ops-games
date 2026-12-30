@@ -6,10 +6,8 @@ import (
 	"go.laravel.com/broadcast"
 )
 
-// HubChannel is where the Hub listens.
 const HubChannel = "hub"
 
-// RoomChannel is where the screens of the Room with this ID listen.
 func RoomChannel(id int64) string {
 	return "rooms." + strconv.FormatInt(id, 10)
 }
@@ -19,8 +17,7 @@ func RoomChannel(id int64) string {
 type Updated struct {
 	// Room is the ID of the Room whose screens have changed, or 0 for none.
 	Room int64 `json:"-"`
-	// Hub is true when the Hub's screen may have changed.
-	Hub bool `json:"-"`
+	Hub  bool  `json:"-"`
 }
 
 func (e Updated) BroadcastOn() []broadcast.Channel {

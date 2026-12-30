@@ -30,6 +30,12 @@ func TestATicTacToeRoomStartsWithThirtySecondsAndThePenaltyOfLosing(t *testing.T
 	assertSettings(noa, code, 30, "lose")
 }
 
+func TestTheRoomIsSentTheTimeLimitsToChooseFrom(t *testing.T) {
+	dana, _, code := ticTacToeRoom(t)
+
+	dana.Get("/rooms/"+code).AssertProp("room.time_limits", []int{15, 30, 60})
+}
+
 func TestTheHostPicksTheTimeLimitAndThePenaltyAndTheOthersSeeThem(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
 

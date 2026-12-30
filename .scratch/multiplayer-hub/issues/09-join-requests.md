@@ -26,7 +26,8 @@ For later tickets:
 - **Joining:** `actions.JoinRoom` makes a Join Request while a Match is running and somebody is in the Room, and otherwise a member. `actions/joinrequests.go` has the rest. Accepting sets `joined_at` then, so the Player is the newest in the Room.
 - **Ask to join (10):** `JoinRoom` lets a Player straight in between Matches, so the list's request has to refuse that (and a hidden Room) under the same Room lock. Full Rooms and removed Players are already refused.
 - **Mid-Match (06):** someone who leaves and returns while the Match still runs now makes a Join Request, but `ChooseInRoom` doesn't check membership, so their seat can still choose until leaving takes it out.
-- **Emptied Room:** `passOnHost` lets in the longest waiting requester when no member is left, as nobody could answer.
+- **Emptied Room:** when no member is left, the pending requests lapse (status `lapsed`) and each requester is told, on `rooms/Join` or, from the list, on the Hub. Nobody comes in without a Host's answer. A lapsed Player can join or ask again.
 - **Screens (06, 07):** the match branch of `rooms/Show.tsx` is now a fragment: the board, then `Newcomers` and the Host's `JoinRequests`, below so the board doesn't move. `rooms/Waiting.tsx` is what a requester polls.
 - **Tests:** `lateArrival`, `answer`, `requestPath`, `assertRequests` and `playOut` are in `tests/feature/room_join_requests_test.go`.
 - **Flaky order:** on the WSL development machine the wall clock steps back about 1.5 s every 30 s, so a test that lists a Lobby in joining order now and then fails.
+- **Review fixes:** a Player who left a running Match and was accepted back holds no seat in it, so they are listed as joining the next one.

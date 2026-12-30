@@ -93,7 +93,9 @@ func TestTheHubIsGivenTheResultOfAMemoryMatch(t *testing.T) {
 }
 
 func TestAbandonedMatchesAreNotAnnounced(t *testing.T) {
-	dana, _, gil, _ := liveRoom(t)
+	dana, noa, code := timedRoom(t, 60, "none")
+	newMatch(t, dana, noa, code)
+	gil := dana.NewBrowser()
 
 	// Starting a new Memory Match abandons the one before.
 	alone := dana.NewBrowser()
@@ -123,18 +125,19 @@ func TestAMatchPlayedInAHiddenRoomIsNotAnnounced(t *testing.T) {
 	assertAnnounced(t, gil)
 }
 
-func TestHidingARoomStopsItsResultsBeingAnnounced(t *testing.T) {
+func TestAResultIsNotAnnouncedWhileItsRoomIsHidden(t *testing.T) {
 	dana, noa, gil, code := liveRoom(t)
+	winner := startsFirst(t, dana, code)
 	playOut(t, dana, noa, code)
 
 	setListed(dana, code, false).AssertValid()
 
 	assertAnnounced(t, gil)
 
-	// A Hub opened meanwhile would otherwise take the old result for news.
+	// It was played in the open, so it is news again once the Room is.
 	setListed(dana, code, true).AssertValid()
 
-	assertAnnounced(t, gil)
+	assertAnnounced(t, gil, winner+" won Tic-Tac-Toe")
 }
 
 // A Hub checks every 30 seconds, but a background tab may be slowed to every 10 minutes.
@@ -264,4 +267,42 @@ func TestADrawAfterSomeoneLeftNamesOnlyTheTwoWhoDrew(t *testing.T) {
 	dana.Travel(15 * time.Second)
 
 	assertAnnounced(t, dana.NewBrowser(), "Dana+Noa drew at Lowest Unique Number")
+}
+
+func TestAGuestsMemoryMatchIsAnnouncedUnderTheNicknameTheyWentBy(t *testing.T) {
+	gil := withAnUnshuffledDeck(tests.New(t))
+	createRoom(t, gil, "Gil")
+
+	solveMemoryMatch(gil)
+
+	assertAnnounced(t, gil.NewBrowser(), "Gil finished Memory Match in 8 moves")
+}
+
+func TestAGuestDoesNotPlayMemoryMatchUnderANicknameAnAccountHasTakenSince(t *testing.T) {
+	gil := withAnUnshuffledDeck(tests.New(t))
+	createRoom(t, gil, "Gil")
+	gil.Create(factories.User, func(u *models.User) { u.Name = "gil" })
+
+	solveMemoryMatch(gil)
+
+	assertAnnounced(t, gil.NewBrowser(), "A Guest finished Memory Match in 8 moves")
+}
+
+func TestResultsAreAnnouncedInTheOrderTheMatchesEnded(t *testing.T) {
+	gil := tests.New(t)
+	finished := func(nickname string, moves int, ended time.Duration) {
+		match := gil.Create(factories.Match, func(match *models.Match) {
+			match.Status = models.MatchFinished
+			match.EndedAt = new(gil.Now().Add(ended))
+		})
+		gil.Create(factories.MatchPlayer, func(player *models.MatchPlayer) {
+			player.MatchID, player.Nickname, player.Score = match.ID, &nickname, &moves
+		})
+	}
+
+	// The first to start was the last to end.
+	finished("Noa", 9, -time.Minute)
+	finished("Dana", 12, -2*time.Minute)
+
+	assertAnnounced(t, gil, "Dana finished Memory Match in 12 moves", "Noa finished Memory Match in 9 moves")
 }

@@ -3,7 +3,7 @@ import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { AccountControls } from '@/components/account-controls';
-import { LiveViewSwitch } from '@/components/live-view-switch';
+import { LiveNowSwitch } from '@/components/live-now-switch';
 import { RoomCodeForm } from '@/components/room-code-form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <RoomCodeForm className="order-last w-full sm:order-none sm:ml-auto sm:w-auto" />
                 )}
                 <div className="flex items-center gap-2">
-                    {component === 'Hub' && <LiveViewSwitch />}
+                    {component === 'Hub' && <LiveNowSwitch />}
                     {user ? (
                         <AccountControls user={user} />
                     ) : (

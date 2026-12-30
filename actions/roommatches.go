@@ -27,8 +27,7 @@ const (
 	NotReady     Refusal = "Not everyone who plays is ready."
 )
 
-// RoomMatch returns the Room's latest Match with its Players, or nil before the first one
-// and after one that was abandoned.
+// An abandoned Match counts as none, so RoomMatch is nil after one.
 func RoomMatch(ctx context.Context, room models.Room) (*models.Match, error) {
 	match, err := model.Query[models.Match]().
 		WhereEq("room_id", room.ID).
@@ -45,9 +44,7 @@ func RoomMatch(ctx context.Context, room models.Room) (*models.Match, error) {
 	return &match, nil
 }
 
-// CheckStart returns the [Refusal] that keeps the Host from starting a Match, or nil.
-// Starting counts as the Host being ready. playing is those of members who would play,
-// as [Playing] has them.
+// Starting counts as the Host being ready.
 func CheckStart(game games.Game, members, playing []models.RoomPlayer, hostID *int64) error {
 	switch {
 	case !game.Playable || game.Rules == nil:
@@ -67,22 +64,10 @@ func CheckStart(game games.Game, members, playing []models.RoomPlayer, hostID *i
 	return nil
 }
 
-// StartRoomMatch begins a Match of the Room's Game, if player is its Host and it can.
 func StartRoomMatch(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, members, err := lockForNextMatch(ctx, room, player, OnlyHost)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if locked.HostID == nil || me.ID != *locked.HostID {
-			return OnlyHost
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 
@@ -98,13 +83,9 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 			return err
 		}
 
-		var seated []models.MatchPlayer
+		var seated []Player
 		for _, member := range playing {
-			seated = append(seated, models.MatchPlayer{
-				UserID:   member.UserID,
-				GuestKey: member.GuestKey,
-				Nickname: &member.Nickname,
-			})
+			seated = append(seated, playerOf(member))
 		}
 		if len(seated) == 2 {
 			if err := orderTurns(ctx, locked, seated); err != nil {
@@ -130,9 +111,9 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 
 // orderTurns puts the one of two Players who starts first. That is either of them in
 // their first Match of the Room's Game, and after that whoever didn't start the last one.
-func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer) error {
-	query := matchesOf(pair[0], room.GameID).WhereEq("room_id", room.ID)
-	last, err := playedBy(query, pair[1]).With("players").OrderByDesc("id").First(ctx)
+func orderTurns(ctx context.Context, room models.Room, pair []Player) error {
+	query := matchesOf(pair[0].Identity, room.GameID).WhereEq("room_id", room.ID)
+	last, err := playedBy(query, pair[1].Identity).With("players").OrderByDesc("id").First(ctx)
 
 	var swap bool
 	switch {
@@ -141,9 +122,8 @@ func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer
 	case err != nil:
 		return err
 	default:
-		first := Player{UserID: pair[0].UserID, GuestKey: pair[0].GuestKey}
 		swap = slices.ContainsFunc(last.Players, func(seated models.MatchPlayer) bool {
-			return seated.Seat == 0 && first.Sat(seated)
+			return seated.Seat == 0 && pair[0].Sat(seated)
 		})
 	}
 
@@ -169,23 +149,10 @@ func matchRunning(ctx context.Context, room models.Room) (bool, error) {
 	return match != nil && match.Status == models.MatchPlaying, err
 }
 
-// ChangeSettings sets what the Room's next Match gives each Turn or Round, and what
-// running out costs, if player is its Host. Everyone then has to say they're ready again.
 func ChangeSettings(ctx context.Context, room models.Room, player Player, timeLimit int, penalty games.Penalty) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForNextMatch(ctx, room, player, HostSets)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if !locked.HostedBy(me) {
-			return HostSets
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 		if locked.TimeLimit == timeLimit && locked.Penalty == penalty {
@@ -208,14 +175,12 @@ func ChangeSettings(ctx context.Context, room models.Room, player Player, timeLi
 	return nil
 }
 
-// RoomGames are the Games a Room can be set to.
 func RoomGames(ctx context.Context) games.Catalog {
 	return slices.DeleteFunc(services.From(ctx).OfferedGames(), func(game games.Game) bool {
 		return !game.Playable || game.Section != games.Multiplayer
 	})
 }
 
-// RoomGame finds one of the [RoomGames], and returns [NotForRooms] for any other.
 func RoomGame(ctx context.Context, id games.ID) (games.Game, error) {
 	game, ok := RoomGames(ctx).Find(id)
 	if !ok {
@@ -225,24 +190,10 @@ func RoomGame(ctx context.Context, id games.ID) (games.Game, error) {
 	return game, nil
 }
 
-// SwitchGame sets the Game of the Room's next Match, if player is its Host. The time
-// limit and penalty go back to that Game's defaults, and everyone has to say they're
-// ready again.
 func SwitchGame(ctx context.Context, room models.Room, player Player, game games.Game) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForNextMatch(ctx, room, player, HostSwitches)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if !locked.HostedBy(me) {
-			return HostSwitches
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 		if locked.GameID == game.ID {
@@ -267,14 +218,16 @@ func SwitchGame(ctx context.Context, room models.Room, player Player, game games
 	return nil
 }
 
-// clearForNextMatch forgets who is ready and who the Host picked, which hold for one Match.
+// Who is ready and who the Host picked hold for one Match only.
 func clearForNextMatch(ctx context.Context, room models.Room) error {
-	_, err := membersOf(room).Update(ctx, db.Values{"ready": false, "picked": nil})
+	if err := model.Update(ctx, &room, db.Values{"picks_open": false}); err != nil {
+		return err
+	}
+	_, err := membersOf(room).Update(ctx, db.Values{"ready": false, "picked": false})
 
 	return err
 }
 
-// SetReady records whether player is ready for the next Match.
 func SetReady(ctx context.Context, room models.Room, player Player, ready bool) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		_, members, err := lockOpenRoom(ctx, room)
@@ -302,8 +255,6 @@ func SetReady(ctx context.Context, room models.Room, player Player, ready bool) 
 	return nil
 }
 
-// lockOpenRoom holds an open Room still, so that it can't change meanwhile, and lists
-// who is in it.
 func lockOpenRoom(ctx context.Context, room models.Room) (models.Room, []models.RoomPlayer, error) {
 	locked, err := lockRoom(ctx, room.ID)
 	if err != nil {
@@ -318,8 +269,30 @@ func lockOpenRoom(ctx context.Context, room models.Room) (models.Room, []models.
 	return locked, members, err
 }
 
-// ChooseInRoom applies player's choice to the Room's Match. A choice that isn't
-// allowed returns a [games.Refusal].
+func lockForHost(ctx context.Context, room models.Room, player Player, refusal Refusal) (models.Room, []models.RoomPlayer, error) {
+	locked, members, err := lockOpenRoom(ctx, room)
+	if err != nil {
+		return models.Room{}, nil, err
+	}
+	if me, ok := player.in(members); !ok || !locked.HostedBy(me) {
+		return locked, members, refusal
+	}
+
+	return locked, members, nil
+}
+
+func lockForNextMatch(ctx context.Context, room models.Room, player Player, refusal Refusal) (models.Room, []models.RoomPlayer, error) {
+	locked, members, err := lockForHost(ctx, room, player, refusal)
+	if _, in := player.in(members); errors.Is(err, refusal) && !in {
+		err = NotInRoom
+	}
+	if err == nil {
+		err = checkNoMatchRunning(ctx, locked)
+	}
+
+	return locked, members, err
+}
+
 func ChooseInRoom(ctx context.Context, room models.Room, player Player, choice int, step *int) error {
 	match, err := RoomMatch(ctx, room)
 	if err != nil {

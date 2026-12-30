@@ -224,6 +224,29 @@ func TestSomeoneWhoComesInDoesNotTakeThePlaceOfOneWhoWasPicked(t *testing.T) {
 	assertPlaying(t, dana, code, "Noa", "Gil")
 }
 
+func TestAPlaceTheHostLeftOpenStaysOpenWhenSomeoneComesIn(t *testing.T) {
+	dana, noa, _, code := crowdedRoom(t)
+	setReady(noa, code).AssertValid()
+	// Noa is unticked, which leaves their place open.
+	pick(t, dana, code, "Dana").AssertValid()
+
+	comeIn(t, dana, code, "Eli")
+
+	assertPlaying(t, dana, code, "Dana")
+	assertStartRefused(dana, code, "Pick 2 Players to play.")
+}
+
+func TestSomeoneWhoComesInAfterAnOpenPlaceWasFilledIsLastInLine(t *testing.T) {
+	dana, _, gil, code := crowdedRoom(t)
+	pick(t, dana, code, "Dana").AssertValid()
+	comeIn(t, dana, code, "Eli")
+	pick(t, dana, code, "Dana", "Gil").AssertValid()
+
+	leave(t, gil, code, "Gil")
+
+	assertPlaying(t, dana, code, "Dana", "Noa")
+}
+
 func TestEveryonePlaysWhileTheGameTakesThemAll(t *testing.T) {
 	dana, _, gil, code := crowdedRoom(t)
 	pick(t, dana, code, "Gil").AssertValid()

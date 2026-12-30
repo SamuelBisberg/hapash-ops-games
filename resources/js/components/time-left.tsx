@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 
-/** The time the Turn or Round still has, counting down between the Room's updates. */
 export function TimeLeft({ seconds }: { seconds: number }) {
     const [left, setLeft] = useState(seconds);
 

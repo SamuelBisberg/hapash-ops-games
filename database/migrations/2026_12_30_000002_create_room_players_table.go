@@ -15,11 +15,8 @@ func createRoomPlayersTable(ctx context.Context) error {
 		table.String("nickname")
 		table.String("status")
 		table.Boolean("ready").Default(false)
-		// The Host's choice of who plays the next Match, where they made one...
-		table.Boolean("picked").Nullable()
-		// When they last came in, which orders who has been in the Room longest...
+		table.Boolean("picked").Default(false)
 		table.Timestamp("joined_at")
-		// When their browser last checked in...
 		table.Timestamp("last_seen_at")
 		table.Timestamps()
 

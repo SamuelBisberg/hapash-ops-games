@@ -7,8 +7,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { Game } from '@/types/games';
 import type { Penalty } from '@/types/rooms';
 
-const timeLimits = [15, 30, 60];
-
 const penalties: Record<Penalty, { name: string; meaning: string }> = {
     lose: { name: 'Lose', meaning: 'A Player who runs out of time is out of the Match.' },
     none: { name: 'No penalty', meaning: 'Running out of time only costs the choice: the Match moves on.' },
@@ -20,6 +18,8 @@ interface Props {
     /** What the Host can switch the Room to. */
     games: Game[] | null;
     timeLimit: number;
+    /** Those the Host can choose from. */
+    timeLimits: number[];
     penalty: Penalty;
     /** True for the Host, between Matches. */
     editable: boolean;
@@ -29,7 +29,7 @@ interface Props {
  * The Room's Game, time limit and penalty, which the Host picks. Everyone else sees the last
  * two here, and the Game at the top of the Lobby.
  */
-export function MatchSettings({ code, game, games, timeLimit, penalty, editable }: Props) {
+export function MatchSettings({ code, game, games, timeLimit, timeLimits, penalty, editable }: Props) {
     const { errors } = usePage().props;
     const [saving, setSaving] = useState(false);
     const refusal = errors.game ?? errors.settings ?? errors.time_limit ?? errors.penalty;

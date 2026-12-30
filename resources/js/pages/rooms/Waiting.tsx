@@ -8,13 +8,11 @@ import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 
 type Props = {
-    /** Where the Room's screens hear that it has changed. */
     channel: string;
     game: Game;
     request: { id: number; nickname: string };
 } & ({ code: string; room?: never } | { code?: never; room: number }); // One who asked from the Live Now list isn't told the code, and is sent the Room's ID instead.
 
-/** The wait for the Host to answer a Join Request. */
 export default function Waiting({ channel, code, room, game, request }: Props) {
     // Keeps checking in from a background tab, so that the request doesn't lapse.
     // The Host can switch the Game once the Match is over, so that is checked too.

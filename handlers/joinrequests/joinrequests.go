@@ -14,12 +14,10 @@ import (
 	"app/models"
 )
 
-// Update accepts a Join Request.
 func Update(r *web.Request) *web.Response {
 	return answer(r, actions.AcceptJoinRequest)
 }
 
-// Destroy declines one.
 func Destroy(r *web.Request) *web.Response {
 	return answer(r, actions.DeclineJoinRequest)
 }
@@ -36,15 +34,9 @@ func answer(r *web.Request, give func(context.Context, models.Room, actions.Play
 	}
 
 	err = give(r, room, actions.CurrentPlayer(r), place.ID)
-	refusal, refused := errors.AsType[actions.Refusal](err)
-	switch {
-	case refused && refusal == actions.HostAnswers:
+	if errors.Is(err, actions.HostAnswers) {
 		return web.Abort(http.StatusForbidden)
-	case refused:
-		return web.Invalid("request", refusal.Error())
-	case err != nil:
-		return web.Fail(err)
 	}
 
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "request", err)
 }
