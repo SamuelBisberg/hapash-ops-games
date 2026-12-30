@@ -1,6 +1,7 @@
-import { UserIcon } from 'lucide-react';
+import { PaletteIcon, UserIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
+import { AppearanceSection } from '@/components/settings/appearance-section';
 import { ProfileSection } from '@/components/settings/profile-section';
 import {
     Breadcrumb,
@@ -24,7 +25,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { User } from '@/types/inertia';
 
 /** Each section is a component of its own, listed here in the order it is shown. */
-const sections = [{ name: 'Profile', icon: UserIcon, Section: ProfileSection }];
+const sections = [
+    { name: 'Profile', icon: UserIcon, Section: ProfileSection },
+    { name: 'Appearance', icon: PaletteIcon, Section: AppearanceSection },
+];
 
 interface SettingsDialogProps {
     user: User;
