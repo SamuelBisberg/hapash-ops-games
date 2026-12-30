@@ -60,14 +60,20 @@ func CurrentPlayer(r *web.Request) Player {
 }
 
 // OpenRoom makes a Room for game with host as its Host.
-func OpenRoom(ctx context.Context, game games.ID, host Player) (models.Room, error) {
+func OpenRoom(ctx context.Context, game games.Game, host Player) (models.Room, error) {
 	var room models.Room
 	var err error
 
 	// Another Room may have the code already, so try a few.
 	for range 5 {
 		err = db.Transaction(ctx, func(ctx context.Context) error {
-			room = models.Room{Code: newCode(), GameID: game, LastActivityAt: date.Now(ctx)}
+			room = models.Room{
+				Code:           newCode(),
+				GameID:         game.ID,
+				TimeLimit:      games.DefaultTimeLimit,
+				Penalty:        game.DefaultPenalty,
+				LastActivityAt: date.Now(ctx),
+			}
 			if err := model.Create(ctx, &room); err != nil {
 				return err
 			}
@@ -250,7 +256,7 @@ func (p Player) Is(seated models.RoomPlayer) bool {
 		return seated.UserID != nil && *seated.UserID == *p.UserID
 	}
 
-	return seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+	return p.GuestKey != nil && seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
 }
 
 // Sat reports whether seated is the place of player at a Match.
@@ -259,7 +265,7 @@ func (p Player) Sat(seated models.MatchPlayer) bool {
 		return seated.UserID != nil && *seated.UserID == *p.UserID
 	}
 
-	return seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+	return p.GuestKey != nil && seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
 }
 
 // in is the place of player among those seated.

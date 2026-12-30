@@ -13,6 +13,8 @@ var Room = factory.New(func(fake *factory.Faker) models.Room {
 	return models.Room{
 		Code:           rand.Text()[:5],
 		GameID:         games.TicTacToe,
+		TimeLimit:      games.DefaultTimeLimit,
+		Penalty:        games.LosePenalty,
 		LastActivityAt: fake.Now(),
 	}
 })

@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { CircleIcon, HandshakeIcon, PartyPopperIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { TimeLeft } from '@/components/time-left';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ export interface TicTacToeBoard {
     squares: (number | null)[];
     /** The seat to choose next, or null once the Match is over. */
     turn: number | null;
-    /** The three squares that won, if any did. */
+    /** The three squares that won, or empty. */
     line: number[] | null;
 }
 
@@ -43,7 +44,7 @@ export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
 
         router.post(
             `/rooms/${code}/choices`,
-            { choice: square },
+            { choice: square, step: match.step },
             { preserveScroll: true, onStart: () => setChoosing(true), onFinish: () => setChoosing(false) },
         );
     }
@@ -80,6 +81,7 @@ export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
                     </p>
                 )}
             </div>
+            {match.seconds_left !== null && <TimeLeft seconds={match.seconds_left} />}
             <ul className="grid grid-cols-3 gap-2">
                 {squares.map((seat, square) => {
                     const mark = seat === null ? null : marks[seat];
@@ -113,13 +115,17 @@ export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
 
 function Result({ match }: { match: RoomMatch<TicTacToeBoard> }) {
     const winner = match.players.find((player) => player.outcome === 'won');
+    const inALine = Boolean(match.board.line?.length);
+    const full = match.board.squares.every((seat) => seat !== null);
 
     if (!winner) {
         return (
             <Alert>
                 <HandshakeIcon />
                 <AlertTitle>It&apos;s a draw</AlertTitle>
-                <AlertDescription>Nobody got three in a line.</AlertDescription>
+                <AlertDescription>
+                    {full ? 'Nobody got three in a line.' : 'Three Turns in a row passed without a choice.'}
+                </AlertDescription>
             </Alert>
         );
     }
@@ -136,7 +142,15 @@ function Result({ match }: { match: RoomMatch<TicTacToeBoard> }) {
                     </>
                 )}
             </AlertTitle>
-            <AlertDescription>{winner.you ? 'Three in a line.' : 'Better luck in the rematch.'}</AlertDescription>
+            <AlertDescription>
+                {inALine
+                    ? winner.you
+                        ? 'Three in a line.'
+                        : 'Better luck in the rematch.'
+                    : winner.you
+                      ? 'The other Player ran out of time or left.'
+                      : 'Your time ran out, or you left.'}
+            </AlertDescription>
         </Alert>
     );
 }

@@ -37,16 +37,20 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 		}
 
 		now := date.Now(ctx)
-		if now.Sub(room.LastActivityAt) >= closesAfter {
-			return model.Update(ctx, room, db.Values{"closed_at": now})
-		}
-
 		silent := model.Query[models.RoomPlayer]().
 			WhereEq("room_id", room.ID).
 			WhereIn("status", inOrWaiting).
 			Where("last_seen_at", "<=", now.Add(-goneAfter))
+		if err := takeOut(ctx, room, silent, models.RoomLeft); err != nil {
+			return err
+		}
 
-		return takeOut(ctx, room, silent, models.RoomLeft)
+		// Closed only afterwards, so that no Match is left running in a closed Room.
+		if now.Sub(room.LastActivityAt) >= closesAfter {
+			return model.Update(ctx, room, db.Values{"closed_at": now})
+		}
+
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("bringing a Room up to date: %w", err)
@@ -134,13 +138,17 @@ func refuseRemoved(ctx context.Context, room models.Room, player Player) error {
 }
 
 // takeOut gives the places that which finds in room, which is locked, the status of
-// those who have gone.
+// those who have gone, and then brings the running Match up to date.
 func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models.RoomPlayer], status models.RoomPlayerStatus) error {
 	if _, err := which.Update(ctx, db.Values{"status": status}); err != nil {
 		return err
 	}
 
-	return passOnHost(ctx, room)
+	if err := passOnHost(ctx, room); err != nil {
+		return err
+	}
+
+	return settleMatch(ctx, *room)
 }
 
 // passOnHost makes the Player longest in the Room its Host, if the Host isn't in it.

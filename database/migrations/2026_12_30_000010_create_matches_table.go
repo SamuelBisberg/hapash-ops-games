@@ -14,6 +14,11 @@ func createMatchesTable(ctx context.Context) error {
 		table.String("game_id")
 		table.JSONB("state")
 		table.String("status")
+		// All empty for a Single-player Match, which has no time limit...
+		table.Integer("time_limit").Nullable()
+		table.String("penalty").Nullable()
+		// When the Turn or Round being played runs out of time...
+		table.Timestamp("deadline").Nullable()
 		table.Timestamp("started_at")
 		table.Timestamp("ended_at").Nullable()
 		table.Timestamps()

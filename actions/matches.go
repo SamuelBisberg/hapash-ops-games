@@ -66,10 +66,13 @@ func StartSoloMatch(ctx context.Context, game games.Game, player models.MatchPla
 	return nil
 }
 
+const tooLate games.Refusal = "Too late: the time ran out."
+
 // Choose applies the choice of a seat to a Match, and records the results once it is over.
 // The Match stays locked meanwhile, so that two choices can't overwrite each other.
+// step is the Turn or Round the choice was made in, or nil if the Player didn't say.
 // A choice that isn't allowed returns a [games.Refusal].
-func Choose(ctx context.Context, matchID int64, seat, choice int) error {
+func Choose(ctx context.Context, matchID int64, seat, choice int, step *int) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		match, err := model.Query[models.Match]().WhereEq("id", matchID).LockForUpdate().First(ctx)
 		if err != nil {
@@ -83,7 +86,13 @@ func Choose(ctx context.Context, matchID int64, seat, choice int) error {
 		if err != nil {
 			return err
 		}
-		if err := state.Choose(seat, choice); err != nil {
+		now := date.Now(ctx)
+		// Its time can have run out since the Room was last brought up to date.
+		if step != nil && *step != state.Step() || match.Deadline != nil && !now.Before(*match.Deadline) {
+			return tooLate
+		}
+		play(&match, state, now, func() { err = state.Choose(seat, choice) })
+		if err != nil {
 			return err
 		}
 
@@ -96,14 +105,14 @@ func Choose(ctx context.Context, matchID int64, seat, choice int) error {
 	return nil
 }
 
-// MatchView is what the seat may see of a Match.
-func MatchView(ctx context.Context, match models.Match, seat int) (any, error) {
+// MatchView is what the seat may see of a Match, and the Turn or Round it is at.
+func MatchView(ctx context.Context, match models.Match, seat int) (view any, step int, err error) {
 	state, err := matchState(ctx, match)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return state.View(seat), nil
+	return state.View(seat), state.Step(), nil
 }
 
 func matchesOf(player models.MatchPlayer, game games.ID) *model.Builder[models.Match] {
@@ -119,8 +128,9 @@ func playedBy(query *model.Builder[models.Match], player models.MatchPlayer) *mo
 	return query.WhereRelationEq("players", "guest_key", *player.GuestKey)
 }
 
-// startMatch seats players in the order given, from 0. roomID is nil for a Single-player Match.
-func startMatch(ctx context.Context, game games.Game, roomID *int64, players []models.MatchPlayer) error {
+// startMatch seats players in the order given, from 0. A Room's Match takes its time
+// limit and penalty. room is nil for a Single-player Match, which has neither.
+func startMatch(ctx context.Context, game games.Game, room *models.Room, players []models.MatchPlayer) error {
 	seats := make([]int, len(players))
 	for seat := range seats {
 		seats[seat] = seat
@@ -132,11 +142,14 @@ func startMatch(ctx context.Context, game games.Game, roomID *int64, players []m
 	}
 
 	match := models.Match{
-		RoomID:    roomID,
 		GameID:    game.ID,
 		State:     db.NewJSON[jsontext.Value](encoded),
 		Status:    models.MatchPlaying,
 		StartedAt: date.Now(ctx),
+	}
+	if room != nil {
+		match.RoomID, match.TimeLimit, match.Penalty = &room.ID, &room.TimeLimit, &room.Penalty
+		match.Deadline = new(match.StartedAt.Add(timeLimit(match)))
 	}
 	if err := model.Create(ctx, &match); err != nil {
 		return err
@@ -161,16 +174,18 @@ func matchState(ctx context.Context, match models.Match) (games.State, error) {
 	return game.Rules.Load(match.State.V)
 }
 
+// saveState stores where a Match has got to, and its results once it is over.
 func saveState(ctx context.Context, match *models.Match, state games.State) error {
 	encoded, err := json.Marshal(state)
 	if err != nil {
 		return err
 	}
 
-	changes := db.Values{"state": db.NewJSON[jsontext.Value](encoded)}
+	changes := db.Values{"state": db.NewJSON[jsontext.Value](encoded), "deadline": match.Deadline}
 	results := state.Results()
 	if results != nil {
 		changes["status"] = models.MatchFinished
+		changes["deadline"] = nil
 		changes["ended_at"] = date.Now(ctx)
 	}
 	if err := model.Update(ctx, match, changes); err != nil {

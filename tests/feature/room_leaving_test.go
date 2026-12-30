@@ -3,6 +3,7 @@ package feature_test
 import (
 	"strconv"
 	"testing"
+	"time"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
@@ -65,6 +66,7 @@ func TestAPlayerWhoComesBackIsTheNewestInTheRoom(t *testing.T) {
 	joinRoom(noa, code, "Noa")
 	joinRoom(gil, code, "Gil")
 	leave(t, noa, code, "Noa")
+	client.Travel(time.Second)
 
 	joinRoom(noa, code, "Noam").AssertValid().AssertInertia("rooms/Show")
 	assertLobby(t, client, code, "Dana host you", "Gil", "Noam")
