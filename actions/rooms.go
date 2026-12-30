@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"slices"
 	"strings"
 
 	"go.laravel.com/db"
@@ -144,7 +145,7 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 			return err
 		}
 
-		taken, err := members(locked).WhereRaw("lower(nickname) = lower(?)", player.Nickname).Exists(ctx)
+		taken, err := membersOf(locked).WhereRaw("lower(nickname) = lower(?)", player.Nickname).Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -164,7 +165,7 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 }
 
 func CheckRoomHasSpace(ctx context.Context, room models.Room) error {
-	count, err := members(room).Count(ctx)
+	count, err := membersOf(room).Count(ctx)
 	if err != nil {
 		return fmt.Errorf("counting a Room's Players: %w", err)
 	}
@@ -177,7 +178,7 @@ func CheckRoomHasSpace(ctx context.Context, room models.Room) error {
 
 // RoomPlayers lists who is in room, the longest there first.
 func RoomPlayers(ctx context.Context, room models.Room) ([]models.RoomPlayer, error) {
-	players, err := members(room).OrderBy("id").Get(ctx)
+	players, err := membersOf(room).OrderBy("id").Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing a Room's Players: %w", err)
 	}
@@ -194,12 +195,31 @@ func (p Player) Is(seated models.RoomPlayer) bool {
 	return seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
 }
 
-func members(room models.Room) *model.Builder[models.RoomPlayer] {
+// Sat reports whether seated is the place of player at a Match.
+func (p Player) Sat(seated models.MatchPlayer) bool {
+	if p.UserID != nil {
+		return seated.UserID != nil && *seated.UserID == *p.UserID
+	}
+
+	return seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+}
+
+// in is the place of player among those seated.
+func (p Player) in(seated []models.RoomPlayer) (models.RoomPlayer, bool) {
+	i := slices.IndexFunc(seated, p.Is)
+	if i < 0 {
+		return models.RoomPlayer{}, false
+	}
+
+	return seated[i], true
+}
+
+func membersOf(room models.Room) *model.Builder[models.RoomPlayer] {
 	return model.Query[models.RoomPlayer]().WhereEq("room_id", room.ID).WhereEq("status", models.RoomMember)
 }
 
 func inRoom(ctx context.Context, room models.Room, player Player) (bool, error) {
-	query := members(room)
+	query := membersOf(room)
 	if player.UserID != nil {
 		query = query.WhereEq("user_id", *player.UserID)
 	} else {

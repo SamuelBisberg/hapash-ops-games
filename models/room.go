@@ -32,6 +32,7 @@ type RoomPlayer struct {
 	GuestKey  *string          `json:"-"`
 	Nickname  string           `json:"nickname"`
 	Status    RoomPlayerStatus `json:"status"`
+	Ready     bool             `json:"ready"`
 	CreatedAt time.Time        `json:"created_at"`
 	UpdatedAt time.Time        `json:"updated_at"`
 }

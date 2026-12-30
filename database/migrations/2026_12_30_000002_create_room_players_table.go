@@ -14,6 +14,7 @@ func createRoomPlayersTable(ctx context.Context) error {
 		table.String("guest_key").Nullable()
 		table.String("nickname")
 		table.String("status")
+		table.Boolean("ready").Default(false)
 		table.Timestamps()
 
 		table.Unique("room_id", "user_id")
