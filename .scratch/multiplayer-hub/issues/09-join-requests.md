@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] By code or link during a Match, a Join Request is created instead of joining
 - [x] The Host is shown the request wherever they are in the Room, and accepts or declines
