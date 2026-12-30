@@ -3,12 +3,12 @@ package profiles
 import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
 	"app/models"
 	"app/rules"
+	"app/support/signin"
 )
 
 type Profile struct {
@@ -37,8 +37,12 @@ func Update(r *web.Request) *web.Response {
 		changes["email_verified_at"] = nil
 	}
 
-	if err := model.Update(r, user, changes); err != nil {
+	updated, err := signin.AsLoaded(user).Update(r, changes)
+	if err != nil {
 		return rules.FailedUserWrite(err, user)
+	}
+	if updated == 0 {
+		return web.Back()
 	}
 
 	inertia.Flash(r, "status", "Profile saved.")

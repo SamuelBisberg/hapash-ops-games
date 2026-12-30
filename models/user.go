@@ -30,12 +30,18 @@ func (u User) AuthIdentifier() string {
 	return strconv.FormatInt(u.ID, 10)
 }
 
+// AuthPassword is what a session and a remember cookie are tied to: they stop working
+// when it changes. Without a password the provider link stands in, so that replacing
+// the link ends them too. That is no password hash, so no password matches it.
 func (u User) AuthPassword() string {
-	if u.Password == nil {
+	switch {
+	case u.Password != nil:
+		return *u.Password
+	case u.Provider != nil && u.ProviderID != nil:
+		return string(*u.Provider) + ":" + *u.ProviderID
+	default:
 		return ""
 	}
-
-	return *u.Password
 }
 
 func (u User) HasPassword() bool {

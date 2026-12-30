@@ -43,6 +43,7 @@ func Options() laravel.Options {
 			})
 		},
 		Views: resources.Views,
+		Users: []laravel.UserProvider{laravel.Users[models.User](signin.Users{})},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
