@@ -57,7 +57,7 @@ func StartSoloMatch(ctx context.Context, game games.Game, player models.MatchPla
 			return err
 		}
 
-		return startMatch(ctx, game, []models.MatchPlayer{player})
+		return startMatch(ctx, game, nil, []models.MatchPlayer{player})
 	})
 	if err != nil {
 		return fmt.Errorf("starting a Match: %w", err)
@@ -107,7 +107,11 @@ func MatchView(ctx context.Context, match models.Match, seat int) (any, error) {
 }
 
 func matchesOf(player models.MatchPlayer, game games.ID) *model.Builder[models.Match] {
-	query := model.Query[models.Match]().WhereEq("game_id", game)
+	return playedBy(model.Query[models.Match]().WhereEq("game_id", game), player)
+}
+
+// playedBy narrows a query of Matches to those player was in.
+func playedBy(query *model.Builder[models.Match], player models.MatchPlayer) *model.Builder[models.Match] {
 	if player.UserID != nil {
 		return query.WhereRelationEq("players", "user_id", *player.UserID)
 	}
@@ -115,8 +119,8 @@ func matchesOf(player models.MatchPlayer, game games.ID) *model.Builder[models.M
 	return query.WhereRelationEq("players", "guest_key", *player.GuestKey)
 }
 
-// startMatch seats players in the order given, from 0.
-func startMatch(ctx context.Context, game games.Game, players []models.MatchPlayer) error {
+// startMatch seats players in the order given, from 0. roomID is nil for a Single-player Match.
+func startMatch(ctx context.Context, game games.Game, roomID *int64, players []models.MatchPlayer) error {
 	seats := make([]int, len(players))
 	for seat := range seats {
 		seats[seat] = seat
@@ -128,6 +132,7 @@ func startMatch(ctx context.Context, game games.Game, players []models.MatchPlay
 	}
 
 	match := models.Match{
+		RoomID:    roomID,
 		GameID:    game.ID,
 		State:     db.NewJSON[jsontext.Value](encoded),
 		Status:    models.MatchPlaying,

@@ -2,6 +2,8 @@ import { usePoll } from '@inertiajs/react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { NextMatch } from '@/components/next-match';
+import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,19 +12,35 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
+import type { RoomMatch } from '@/types/rooms';
 
 interface Room {
     code: string;
     link: string;
     game: Game;
     capacity: number;
-    players: { id: number; nickname: string; host: boolean; you: boolean }[];
+    players: { id: number; nickname: string; host: boolean; you: boolean; ready: boolean; plays: boolean }[];
+    /** True while a Match is being played. */
+    playing: boolean;
+    /** The latest Match, to those who played in it. */
+    match: RoomMatch<TicTacToeBoard> | null;
+    /** Why the Host can't start yet, or null. */
+    start_refusal: string | null;
 }
 
-/** The Lobby: a Room between Matches. */
+/** A Room: its Lobby between Matches, and the Match while one is on. */
 export default function Show({ room }: { room: Room }) {
     // Keeps checking in from a background tab, so that the Player still counts as there.
     usePoll(1500, { only: ['room'] }, { background: 'continue', mode: 'rest' });
+    // A result stays up until the Player goes back to the Lobby.
+    const [seen, setSeen] = useState<number>();
+    const me = room.players.find((player) => player.you);
+
+    if (room.match && room.match.id !== seen) {
+        const { match } = room;
+
+        return <TicTacToeMatch code={room.code} match={match} onLeaveResult={() => setSeen(match.id)} />;
+    }
 
     return (
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -57,12 +75,15 @@ export default function Show({ room }: { room: Room }) {
                                 </Avatar>
                                 <bdi className="min-w-0 flex-1 truncate">{player.nickname}</bdi>
                                 {player.you && <Badge variant="outline">You</Badge>}
+                                {player.ready && <Badge variant="secondary">Ready</Badge>}
+                                {!player.plays && <Badge variant="outline">Sits out</Badge>}
                                 {player.host && <Badge>Host</Badge>}
                             </li>
                         ))}
                     </ul>
                 </CardContent>
             </Card>
+            {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
         </div>
     );
 }
