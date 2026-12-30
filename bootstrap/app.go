@@ -19,10 +19,13 @@ import (
 	"app/resources"
 	"app/routes"
 	"app/services"
+	"app/support/brand"
 )
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: configure,
+
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -53,9 +56,13 @@ func Options() laravel.Options {
 	}
 }
 
+func configure(cfg *config.Config, _ *config.Env) {
+	cfg.App.Name = brand.App.Name
+}
+
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"name":   config.From(r).App.Name,
+		"brand":  brand.App,
 		"status": r.Session().Get("status"),
 	}, nil
 }
