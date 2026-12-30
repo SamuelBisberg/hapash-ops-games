@@ -64,7 +64,7 @@ export function ProfileSection({ user }: { user: User }) {
                 )}
             </Form>
             <Separator />
-            <DeleteAccount />
+            <DeleteAccount user={user} />
         </>
     );
 }

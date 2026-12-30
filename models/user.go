@@ -38,6 +38,10 @@ func (u User) AuthPassword() string {
 	return *u.Password
 }
 
+func (u User) HasPassword() bool {
+	return u.Password != nil
+}
+
 func (u User) AuthRememberToken() string {
 	if u.RememberToken == nil {
 		return ""

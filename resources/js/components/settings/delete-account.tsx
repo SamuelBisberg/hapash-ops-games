@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -15,9 +15,14 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import type { User } from '@/types/inertia';
 
-export function DeleteAccount() {
-    const password = useRef<HTMLInputElement>(null);
+export function DeleteAccount({ user }: { user: User }) {
+    const { has_password: hasPassword } = usePage().props.auth;
+    const input = useRef<HTMLInputElement>(null);
+    const confirmation = hasPassword
+        ? ({ name: 'password', label: 'Password', type: 'password', autoComplete: 'current-password' } as const)
+        : ({ name: 'nickname', label: 'Nickname', type: 'text', autoComplete: 'off' } as const);
 
     return (
         <section aria-labelledby="delete-account-heading" className="flex flex-col items-start gap-2">
@@ -33,30 +38,40 @@ export function DeleteAccount() {
                     <DialogHeader>
                         <DialogTitle>Delete your Account?</DialogTitle>
                         <DialogDescription>
-                            This can't be undone. Your Nickname and email become free for anyone to use. Enter your
-                            password to confirm.
+                            This can't be undone. Your Nickname and email become free for anyone to use.{' '}
+                            {hasPassword ? (
+                                'Enter your password to confirm.'
+                            ) : (
+                                <>
+                                    Type your Nickname,{' '}
+                                    <bdi className="font-medium whitespace-pre-wrap text-foreground">{user.name}</bdi>,
+                                    to confirm.
+                                </>
+                            )}
                         </DialogDescription>
                     </DialogHeader>
                     <Form
                         action="/settings/account"
                         method="delete"
-                        resetOnError
-                        onError={() => password.current?.focus()}
+                        // A mistyped Nickname stays, to be corrected...
+                        resetOnError={hasPassword}
+                        onError={() => input.current?.focus()}
                     >
                         {({ errors, processing }) => (
                             <FieldGroup>
-                                <Field data-invalid={!!errors.password}>
-                                    <FieldLabel htmlFor="delete-account-password">Password</FieldLabel>
+                                <Field data-invalid={!!errors[confirmation.name]}>
+                                    <FieldLabel htmlFor="delete-account-confirmation">{confirmation.label}</FieldLabel>
                                     <Input
-                                        ref={password}
-                                        id="delete-account-password"
-                                        name="password"
-                                        type="password"
-                                        autoComplete="current-password"
+                                        ref={input}
+                                        id="delete-account-confirmation"
+                                        name={confirmation.name}
+                                        type={confirmation.type}
+                                        autoComplete={confirmation.autoComplete}
+                                        dir="auto"
                                         required
-                                        aria-invalid={!!errors.password}
+                                        aria-invalid={!!errors[confirmation.name]}
                                     />
-                                    <FieldError>{errors.password}</FieldError>
+                                    <FieldError>{errors[confirmation.name]}</FieldError>
                                 </Field>
                                 <DialogFooter>
                                     <DialogClose asChild>
