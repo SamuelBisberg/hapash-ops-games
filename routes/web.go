@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accounts"
 	"app/handlers/hub"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
@@ -42,6 +43,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
 		route.Put("/settings/password", passwords.Update).Name("password.update")
+		route.Delete("/settings/account", accounts.Destroy).Name("account.destroy")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
