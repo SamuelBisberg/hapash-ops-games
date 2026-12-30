@@ -1,6 +1,8 @@
 package feature_test
 
 import (
+	"encoding/json/v2"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -10,8 +12,61 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/services"
+	"app/support/games"
 	"app/tests"
 )
+
+// openRules let any seat choose at any time, and take no notice of one that is removed.
+type openRules struct{}
+
+type openState struct {
+	Chosen int `json:"chosen"`
+}
+
+func (openRules) Begin([]int) games.State { return &openState{} }
+
+func (openRules) Load(stored []byte) (games.State, error) {
+	var state openState
+
+	return &state, json.Unmarshal(stored, &state)
+}
+
+func (s *openState) Choose(int, int) error { s.Chosen++; return nil }
+func (s *openState) Expire(games.Penalty)  {}
+func (s *openState) Step() int             { return 0 }
+func (s *openState) Remove(int)            {}
+func (s *openState) View(int) any          { return s }
+func (s *openState) Summary() any          { return s }
+func (s *openState) Results() []games.Result {
+	return nil
+}
+
+// A Match of more than two goes on without a Player who leaves it.
+func TestAPlayerWhoLeftCannotChooseWhileWaitingToComeBack(t *testing.T) {
+	dana := tests.New(t)
+	catalog := slices.Clone(games.All)
+	for i := range catalog {
+		if catalog[i].ID == games.LowestUniqueNumber {
+			catalog[i].Rules = openRules{}
+		}
+	}
+	services.From(dana.Context()).Games = catalog
+	code := dana.Post("/rooms", url.Values{"game": {"lowest-unique-number"}, "nickname": {"Dana"}}).
+		Prop[string]("room.code")
+	noa, gil := dana.NewBrowser(), dana.NewBrowser()
+	joinRoom(noa, code, "Noa").AssertValid()
+	joinRoom(gil, code, "Gil").AssertValid()
+	setReady(noa, code).AssertValid()
+	setReady(gil, code).AssertValid()
+	start(dana, code).AssertValid()
+
+	leave(t, gil, code, "Gil").AssertValid()
+	assertAsked(joinRoom(gil, code, "Gil"), code)
+
+	take(gil, code, 1).AssertInvalidMessage("choice", "You aren't playing this Match.")
+	take(noa, code, 1).AssertValid()
+}
 
 // assertWonByDefault checks that winner won the Match the Room shows, and the other lost it.
 func assertWonByDefault(t *testing.T, winner *laraveltest.Client, code string) {

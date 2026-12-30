@@ -2,9 +2,11 @@ import { usePoll } from '@inertiajs/react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { MatchSettings } from '@/components/match-settings';
 import { NextMatch } from '@/components/next-match';
+import { Newcomers } from '@/components/newcomers';
 import { RemovePlayerButton } from '@/components/remove-player-button';
 import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -22,10 +24,21 @@ interface Room {
     link: string;
     game: Game;
     capacity: number;
-    players: { id: number; nickname: string; host: boolean; you: boolean; ready: boolean; plays: boolean }[];
+    players: {
+        id: number;
+        nickname: string;
+        host: boolean;
+        you: boolean;
+        ready: boolean;
+        plays: boolean;
+        /** True for those who aren't in the Match being played. */
+        waits: boolean;
+    }[];
     /** The seconds each Turn or Round gets, and what running out of them costs. */
     time_limit: number;
     penalty: Penalty;
+    /** The Join Requests, which only the Host is sent. */
+    requests: { id: number; nickname: string }[];
     /** True while a Match is being played. */
     playing: boolean;
     /** The latest Match, to those who played in it. */
@@ -45,16 +58,19 @@ export default function Show({ room }: { room: Room }) {
     if (room.match && room.match.id !== seen) {
         const { match } = room;
 
+        // Below the board, so that a request arriving doesn't move the squares.
         return (
-            <div className="flex flex-col gap-4">
+            <>
                 <TicTacToeMatch code={room.code} match={match} onLeaveResult={() => setSeen(match.id)} />
+                <Newcomers players={room.players} />
+                <JoinRequests code={room.code} requests={room.requests} className="mx-auto w-full max-w-xs" />
                 {me && !match.finished && (
                     <div className="flex flex-col items-center gap-1">
                         <LeaveRoomButton code={room.code} playerId={me.id} />
                         <p className="text-sm text-muted-foreground">Leaving now loses the Match.</p>
                     </div>
                 )}
-            </div>
+            </>
         );
     }
 
@@ -73,6 +89,7 @@ export default function Show({ room }: { room: Room }) {
                     <InviteLink link={room.link} />
                 </CardContent>
             </Card>
+            <JoinRequests code={room.code} requests={room.requests} />
             <Card>
                 <CardHeader>
                     <CardTitle>Players</CardTitle>
@@ -93,6 +110,7 @@ export default function Show({ room }: { room: Room }) {
                                 {player.you && <Badge variant="outline">You</Badge>}
                                 {player.ready && <Badge variant="secondary">Ready</Badge>}
                                 {!player.plays && <Badge variant="outline">Sits out</Badge>}
+                                {player.waits && player.plays && <Badge variant="outline">Next Match</Badge>}
                                 {player.host && <Badge>Host</Badge>}
                                 {me?.host && !player.you && <RemovePlayerButton code={room.code} player={player} />}
                             </li>

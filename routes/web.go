@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/hub"
+	"app/handlers/joinrequests"
 	"app/handlers/memoryflips"
 	"app/handlers/memorymatches"
 	"app/handlers/passwordresetlinks"
@@ -38,6 +39,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/rooms/{code}", rooms.Show).Name("rooms.show").WithHead(head.Head{Title: "Room"})
 	route.Post("/rooms/{code}/players", roomplayers.Store).Name("rooms.players.store")
 	route.Delete("/rooms/{code}/players/{player}", roomplayers.Destroy).Name("rooms.players.destroy")
+	route.Put("/rooms/{code}/join-requests/{player}", joinrequests.Update).Name("rooms.join-requests.update")
+	route.Delete("/rooms/{code}/join-requests/{player}", joinrequests.Destroy).Name("rooms.join-requests.destroy")
 	route.Post("/rooms/{code}/ready", roomready.Store).Name("rooms.ready.store")
 	route.Delete("/rooms/{code}/ready", roomready.Destroy).Name("rooms.ready.destroy")
 	route.Put("/rooms/{code}/settings", roomsettings.Update).Name("rooms.settings.update")

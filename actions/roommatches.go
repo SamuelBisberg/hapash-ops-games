@@ -152,15 +152,18 @@ func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer
 }
 
 func checkNoMatchRunning(ctx context.Context, room models.Room) error {
-	match, err := RoomMatch(ctx, room)
-	if err != nil {
-		return err
-	}
-	if match != nil && match.Status == models.MatchPlaying {
+	running, err := matchRunning(ctx, room)
+	if err == nil && running {
 		return MatchRunning
 	}
 
-	return nil
+	return err
+}
+
+func matchRunning(ctx context.Context, room models.Room) (bool, error) {
+	match, err := RoomMatch(ctx, room)
+
+	return match != nil && match.Status == models.MatchPlaying, err
 }
 
 // ChangeSettings sets what the Room's next Match gives each Turn or Round, and what
@@ -247,9 +250,14 @@ func ChooseInRoom(ctx context.Context, room models.Room, player Player, choice i
 	if err != nil {
 		return err
 	}
+	// Whoever left is out of the Match, even while waiting to be let back into the Room.
+	member, err := inRoom(ctx, room, player)
+	if err != nil {
+		return err
+	}
 
 	mine := -1
-	if match != nil {
+	if match != nil && member {
 		mine = slices.IndexFunc(match.Players, player.Sat)
 	}
 	if mine < 0 {

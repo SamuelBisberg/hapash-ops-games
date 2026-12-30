@@ -86,7 +86,7 @@ func DeleteAccount(ctx context.Context, user *models.User) error {
 		// Out of their Rooms too, each of which passes the Host role on when next looked at...
 		_, err = model.Query[models.RoomPlayer]().
 			WhereEq("user_id", user.ID).
-			WhereEq("status", models.RoomMember).
+			WhereIn("status", inOrWaiting).
 			Update(ctx, db.Values{"status": models.RoomLeft})
 		if err != nil {
 			return err

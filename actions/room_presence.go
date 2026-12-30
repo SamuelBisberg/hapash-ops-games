@@ -2,6 +2,8 @@ package actions
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -35,7 +37,10 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 		}
 
 		now := date.Now(ctx)
-		silent := membersOf(*room).Where("last_seen_at", "<=", now.Add(-goneAfter))
+		silent := model.Query[models.RoomPlayer]().
+			WhereEq("room_id", room.ID).
+			WhereIn("status", inOrWaiting).
+			Where("last_seen_at", "<=", now.Add(-goneAfter))
 		if err := takeOut(ctx, room, silent, models.RoomLeft); err != nil {
 			return err
 		}
@@ -54,15 +59,21 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 	return nil
 }
 
-// checkIn reports whether the Player is in room, noting that their browser was just here.
-func checkIn(ctx context.Context, room models.Room, player Player) (bool, error) {
-	here, err := placeOf(room, player).WhereEq("status", models.RoomMember).
-		Update(ctx, db.Values{"last_seen_at": date.Now(ctx)})
+// checkIn notes that the browser of a Player who is in room, or waiting to be, was
+// just here. It returns which of the two they are, or "" for neither.
+func checkIn(ctx context.Context, room models.Room, player Player) (models.RoomPlayerStatus, error) {
+	place, err := placeOf(room, player).WhereIn("status", inOrWaiting).First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err == nil {
+		err = model.Update(ctx, &place, db.Values{"last_seen_at": date.Now(ctx)})
+	}
 	if err != nil {
-		return false, fmt.Errorf("checking a Player in: %w", err)
+		return "", fmt.Errorf("checking a Player in: %w", err)
 	}
 
-	return here > 0, nil
+	return place.Status, nil
 }
 
 func noteActivity(ctx context.Context, room *models.Room) error {
@@ -73,7 +84,7 @@ func noteActivity(ctx context.Context, room *models.Room) error {
 	return nil
 }
 
-// LeaveRoom takes the Player out of room.
+// LeaveRoom takes the Player out of room, or drops their Join Request.
 func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := lockRoom(ctx, room.ID)
@@ -81,7 +92,7 @@ func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 			return err
 		}
 
-		return takeOut(ctx, &locked, placeOf(locked, player).WhereEq("status", models.RoomMember), models.RoomLeft)
+		return takeOut(ctx, &locked, placeOf(locked, player).WhereIn("status", inOrWaiting), models.RoomLeft)
 	})
 	if err != nil {
 		return fmt.Errorf("leaving a Room: %w", err)
@@ -141,9 +152,12 @@ func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models
 }
 
 // passOnHost makes the Player longest in the Room its Host, if the Host isn't in it.
-// An empty Room keeps its last one until someone comes in.
+// An empty Room keeps its last one until someone comes in, as one who waits to does.
 func passOnHost(ctx context.Context, room *models.Room) error {
 	present, err := RoomPlayers(ctx, *room)
+	if err == nil && len(present) == 0 {
+		present, err = letInTheFirstWaiting(ctx, *room)
+	}
 	if err != nil || len(present) == 0 || slices.ContainsFunc(present, room.HostedBy) {
 		return err
 	}
