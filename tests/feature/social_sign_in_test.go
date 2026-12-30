@@ -280,3 +280,15 @@ func TestAnAccountWithoutAPasswordCannotChangeOne(t *testing.T) {
 
 	client.AssertDatabaseHas("users", db.Values{"email": "dana@example.com", "password": nil})
 }
+
+func TestAnAccountWithoutAPasswordIsNotDeletedByGuessingOne(t *testing.T) {
+	client := tests.New(t, switchedOn("google"))
+	playerWhoSignedUpWithGoogle(client)
+	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
+
+	deleteAccount(client, `{"password":"password"}`).
+		AssertInvalidMessage("password", "The password is incorrect.").
+		AssertAuthenticated()
+
+	client.AssertDatabaseCount("users", 1)
+}
