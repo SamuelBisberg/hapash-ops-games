@@ -269,3 +269,14 @@ func TestAPasswordResetGivesASocialPlayerAPasswordAndKeepsTheirProvider(t *testi
 	client.Post("/logout", nil)
 	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").AssertAuthenticatedAs(&user)
 }
+
+func TestAnAccountWithoutAPasswordCannotChangeOne(t *testing.T) {
+	client := tests.New(t, switchedOn("google"))
+	playerWhoSignedUpWithGoogle(client)
+	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
+
+	client.Put("/settings/password", passwordChange(nil)).
+		AssertInvalidMessage("current_password", "The password is incorrect.")
+
+	client.AssertDatabaseHas("users", db.Values{"email": "dana@example.com", "password": nil})
+}
