@@ -40,10 +40,17 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// After the live list, which brings Rooms up to date and so can finish Matches.
+	finished, err := results(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Hub", inertia.Props{
 		"games":    services.From(r).OfferedGames(),
 		"nickname": player.Nickname,
 		"live":     live,
+		"results":  finished,
 	})
 }
 

@@ -14,6 +14,8 @@ func createMatchesTable(ctx context.Context) error {
 		table.String("game_id")
 		table.JSONB("state")
 		table.String("status")
+		// Keeps the result of a hidden Room's Match from being announced...
+		table.Boolean("hidden").Default(false)
 		// All empty for a Single-player Match, which has no time limit...
 		table.Integer("time_limit").Nullable()
 		table.String("penalty").Nullable()
@@ -24,5 +26,6 @@ func createMatchesTable(ctx context.Context) error {
 		table.Timestamps()
 
 		table.Index("room_id")
+		table.Index("ended_at")
 	})
 }

@@ -128,7 +128,15 @@ func SetListed(ctx context.Context, room models.Room, host Player, listed bool) 
 			return HostLists
 		}
 
-		return model.Update(ctx, &locked, db.Values{"hidden": !listed})
+		if err := model.Update(ctx, &locked, db.Values{"hidden": !listed}); err != nil || listed {
+			return err
+		}
+
+		// Its past results go with it for good, or a Hub opened while the Room was hidden
+		// would take one for news once it is shown again.
+		_, err = model.Query[models.Match]().WhereEq("room_id", locked.ID).Update(ctx, db.Values{"hidden": true})
+
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("showing or hiding a Room: %w", err)
