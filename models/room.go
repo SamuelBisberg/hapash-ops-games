@@ -32,6 +32,9 @@ type RoomPlayerStatus string
 const (
 	RoomMember RoomPlayerStatus = "member"
 	RoomLeft   RoomPlayerStatus = "left"
+	// RoomRequested is a Player waiting for the Host to answer their Join Request.
+	RoomRequested RoomPlayerStatus = "requested"
+	RoomDeclined  RoomPlayerStatus = "declined"
 	// RoomRemoved is a Player the Host has put out for good.
 	RoomRemoved RoomPlayerStatus = "removed"
 )

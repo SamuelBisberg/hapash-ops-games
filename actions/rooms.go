@@ -72,7 +72,7 @@ func OpenRoom(ctx context.Context, game games.ID, host Player) (models.Room, err
 				return err
 			}
 
-			seated, err := seat(ctx, room, host)
+			seated, err := seat(ctx, room, host, models.RoomMember)
 			if err != nil {
 				return err
 			}
@@ -112,11 +112,15 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 
 	if !missing && room.ClosedAt == nil {
 		player := CurrentPlayer(r)
-		member, err = checkIn(r, room, player)
+		status, err := checkIn(r, room, player)
 		if err != nil {
 			return room, false, err
 		}
-		if member {
+		if status == models.RoomRequested {
+			// They had the code right when they asked.
+			return room, false, nil
+		}
+		if status == models.RoomMember {
 			// Check-ins are GETs, so a Player who sends anything else is doing something.
 			if r.Method != http.MethodGet {
 				err = noteActivity(r, &room)
@@ -149,7 +153,8 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 	return room, false, nil
 }
 
-// JoinRoom gives player a place in room, unless they have one already.
+// JoinRoom gives player a place in room, unless they have one already. While a
+// Match is being played it asks the Host for one instead, with a Join Request.
 func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		// The lock makes Players who arrive at once take their places one at a time.
@@ -161,7 +166,8 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 			return RoomClosed
 		}
 
-		if member, err := inRoom(ctx, locked, player); err != nil || member {
+		placed, err := placeOf(locked, player).WhereIn("status", inOrWaiting).Exists(ctx)
+		if err != nil || placed {
 			return err
 		}
 		if err := refuseRemoved(ctx, locked, player); err != nil {
@@ -171,7 +177,12 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 			return err
 		}
 
-		taken, err := membersOf(locked).WhereRaw("lower(nickname) = lower(?)", player.Nickname).Exists(ctx)
+		// Those waiting hold theirs too, so that letting one in can't make a pair.
+		taken, err := model.Query[models.RoomPlayer]().
+			WhereEq("room_id", locked.ID).
+			WhereIn("status", inOrWaiting).
+			WhereRaw("lower(nickname) = lower(?)", player.Nickname).
+			Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -179,7 +190,12 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 			return NicknameInRoom
 		}
 
-		if err := takeSeat(ctx, locked, player); err != nil {
+		status, err := statusOnArrival(ctx, locked)
+		if err != nil {
+			return err
+		}
+
+		if err := takeSeat(ctx, locked, player, status); err != nil {
 			return err
 		}
 		if err := noteActivity(ctx, &locked); err != nil {
@@ -206,6 +222,16 @@ func CheckRoomHasSpace(ctx context.Context, room models.Room) error {
 	}
 
 	return nil
+}
+
+// PlaceIn is the Player's row in room, or the zero value if they never had one.
+func PlaceIn(ctx context.Context, room models.Room, player Player) (models.RoomPlayer, error) {
+	place, err := placeOf(room, player).First(ctx)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return models.RoomPlayer{}, fmt.Errorf("finding a Player's place in a Room: %w", err)
+	}
+
+	return place, nil
 }
 
 // RoomPlayers lists who is in room, the longest there first.
@@ -271,10 +297,10 @@ func lockRoom(ctx context.Context, id int64) (models.Room, error) {
 }
 
 // takeSeat gives a Player who was in the Room before their row back, and anyone else a new one.
-func takeSeat(ctx context.Context, room models.Room, player Player) error {
+func takeSeat(ctx context.Context, room models.Room, player Player, status models.RoomPlayerStatus) error {
 	returned, err := placeOf(room, player).Update(ctx, db.Values{
 		"nickname":     player.Nickname,
-		"status":       models.RoomMember,
+		"status":       status,
 		"ready":        false,
 		"joined_at":    date.Now(ctx),
 		"last_seen_at": date.Now(ctx),
@@ -283,18 +309,18 @@ func takeSeat(ctx context.Context, room models.Room, player Player) error {
 		return err
 	}
 
-	_, err = seat(ctx, room, player)
+	_, err = seat(ctx, room, player, status)
 
 	return err
 }
 
-func seat(ctx context.Context, room models.Room, player Player) (models.RoomPlayer, error) {
+func seat(ctx context.Context, room models.Room, player Player, status models.RoomPlayerStatus) (models.RoomPlayer, error) {
 	seated := models.RoomPlayer{
 		RoomID:     room.ID,
 		UserID:     player.UserID,
 		GuestKey:   player.GuestKey,
 		Nickname:   player.Nickname,
-		Status:     models.RoomMember,
+		Status:     status,
 		JoinedAt:   date.Now(ctx),
 		LastSeenAt: date.Now(ctx),
 	}

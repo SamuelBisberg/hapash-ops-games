@@ -151,15 +151,18 @@ func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer
 }
 
 func checkNoMatchRunning(ctx context.Context, room models.Room) error {
-	match, err := RoomMatch(ctx, room)
-	if err != nil {
-		return err
-	}
-	if match != nil && match.Status == models.MatchPlaying {
+	running, err := matchRunning(ctx, room)
+	if err == nil && running {
 		return MatchRunning
 	}
 
-	return nil
+	return err
+}
+
+func matchRunning(ctx context.Context, room models.Room) (bool, error) {
+	match, err := RoomMatch(ctx, room)
+
+	return match != nil && match.Status == models.MatchPlaying, err
 }
 
 // SetReady records whether player is ready for the next Match.

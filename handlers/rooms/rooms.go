@@ -37,6 +37,8 @@ type lobby struct {
 	Game     games.Game    `json:"game"`
 	Capacity int           `json:"capacity"`
 	Players  []lobbyPlayer `json:"players"`
+	// Requests are the Join Requests, which only the Host is shown.
+	Requests []joinRequest `json:"requests"`
 	// Playing is true while a Match is being played.
 	Playing bool `json:"playing"`
 	// Match is the latest Match, to those who played in it.
@@ -60,6 +62,11 @@ type matchPlayer struct {
 	Outcome  *games.Outcome `json:"outcome"`
 }
 
+type joinRequest struct {
+	ID       int64  `json:"id"`
+	Nickname string `json:"nickname"`
+}
+
 type lobbyPlayer struct {
 	ID       int64  `json:"id"`
 	Nickname string `json:"nickname"`
@@ -68,6 +75,8 @@ type lobbyPlayer struct {
 	Ready    bool   `json:"ready"`
 	// Plays is false for those who sit the next Match out, as the Game takes no more.
 	Plays bool `json:"plays"`
+	// Waits is true for those who aren't in the Match being played.
+	Waits bool `json:"waits"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -100,9 +109,6 @@ func Store(r *web.Request) *web.Response {
 // Show is the Lobby to the Players in the Room, and the way in to everyone else.
 func Show(r *web.Request) *web.Response {
 	room, member, err := actions.FindRoom(r, r.PathValue("code"))
-	if err == nil && !member {
-		err = actions.CheckRoomHasSpace(r, room)
-	}
 	if err != nil {
 		return TurnedAway(err)
 	}
@@ -110,7 +116,7 @@ func Show(r *web.Request) *web.Response {
 	game, _ := services.From(r).Games.Find(room.GameID)
 	player := actions.CurrentPlayer(r)
 	if !member {
-		return inertia.Render("rooms/Join", inertia.Props{"code": room.Code, "game": game, "nickname": player.Nickname})
+		return outside(r, room, game, player)
 	}
 
 	view, err := lobbyOf(r, room, game, player)
@@ -119,6 +125,37 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("rooms/Show", inertia.Props{"room": view})
+}
+
+// outside is the Room to a Player who isn't in it: the wait for the Host to answer
+// their Join Request, or else the way in.
+func outside(r *web.Request, room models.Room, game games.Game, player actions.Player) *web.Response {
+	place, err := actions.PlaceIn(r, room, player)
+	if err != nil {
+		return web.Fail(err)
+	}
+	// A member here was let in since FindRoom looked, so their next check finds them.
+	if place.Status == models.RoomRequested || place.Status == models.RoomMember {
+		return inertia.Render("rooms/Waiting", inertia.Props{
+			"code":    room.Code,
+			"game":    game,
+			"request": joinRequest{ID: place.ID, Nickname: place.Nickname},
+		})
+	}
+
+	// A declined Player is told so, even if the Room has filled up since.
+	if place.Status != models.RoomDeclined {
+		if err := actions.CheckRoomHasSpace(r, room); err != nil {
+			return TurnedAway(err)
+		}
+	}
+
+	return inertia.Render("rooms/Join", inertia.Props{
+		"code":     room.Code,
+		"game":     game,
+		"nickname": player.Nickname,
+		"declined": place.Status == models.RoomDeclined,
+	})
 }
 
 // matchOf is a Match as player sees it, or nil if they didn't play in it.
@@ -171,9 +208,16 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 		return lobby{}, err
 	}
 
-	view := lobby{Code: room.Code, Link: link, Game: game, Capacity: models.RoomCapacity}
+	match, err := actions.RoomMatch(r, room)
+	if err != nil {
+		return lobby{}, err
+	}
+
+	view := lobby{Code: room.Code, Link: link, Game: game, Capacity: models.RoomCapacity, Requests: []joinRequest{}}
+	view.Playing = match != nil && match.Status == models.MatchPlaying
 	playing := len(actions.Playing(game, members))
 	for i, member := range members {
+		seat := actions.Player{UserID: member.UserID, GuestKey: member.GuestKey}
 		view.Players = append(view.Players, lobbyPlayer{
 			ID:       member.ID,
 			Nickname: member.Nickname,
@@ -181,14 +225,10 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 			You:      player.Is(member),
 			Ready:    member.Ready,
 			Plays:    i < playing,
+			Waits:    view.Playing && !slices.ContainsFunc(match.Players, seat.Sat),
 		})
 	}
 
-	match, err := actions.RoomMatch(r, room)
-	if err != nil {
-		return lobby{}, err
-	}
-	view.Playing = match != nil && match.Status == models.MatchPlaying
 	if match != nil {
 		view.Match, err = matchOf(r, *match, player)
 		if err != nil {
@@ -197,7 +237,19 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 	}
 
 	me := slices.IndexFunc(members, player.Is)
-	if !view.Playing && me >= 0 && room.HostID != nil && members[me].ID == *room.HostID {
+	if me < 0 || !room.HostedBy(members[me]) {
+		return view, nil
+	}
+
+	requests, err := actions.JoinRequests(r, room)
+	if err != nil {
+		return lobby{}, err
+	}
+	for _, request := range requests {
+		view.Requests = append(view.Requests, joinRequest{ID: request.ID, Nickname: request.Nickname})
+	}
+
+	if !view.Playing {
 		if refusal, ok := errors.AsType[actions.Refusal](actions.CheckStart(game, members, room.HostID)); ok {
 			view.StartRefusal = &refusal
 		}
