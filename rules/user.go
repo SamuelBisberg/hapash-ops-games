@@ -26,6 +26,15 @@ func Nickname(name *string, owner *models.User) rule.FieldRules {
 	return rule.Field(name, rule.Required, rule.Min(2), rule.Max(24), unique).Label("Nickname")
 }
 
+// GuestNickname is a [Nickname] that only a Guest is asked for. An Account uses its own.
+func GuestNickname(r *web.Request, name *string) rule.FieldRules {
+	if models.CurrentUser(r) != nil {
+		return rule.Field(name)
+	}
+
+	return Nickname(name, nil)
+}
+
 // Email lets owner keep their own email; pass nil when there is no Account yet.
 // The input field needs the `transform:"lowercase"` tag, as emails are stored lowercase.
 func Email(email *string, owner *models.User) rule.FieldRules {

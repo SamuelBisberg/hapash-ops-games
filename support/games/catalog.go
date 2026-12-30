@@ -50,3 +50,13 @@ var All = Catalog{
 func (c Catalog) Offered(sockets bool) Catalog {
 	return slices.DeleteFunc(slices.Clone(c), func(g Game) bool { return g.RequiresSockets && !sockets })
 }
+
+// Find reports false when there is no Game with that ID.
+func (c Catalog) Find(id ID) (Game, bool) {
+	i := slices.IndexFunc(c, func(g Game) bool { return g.ID == id })
+	if i < 0 {
+		return Game{}, false
+	}
+
+	return c[i], true
+}
