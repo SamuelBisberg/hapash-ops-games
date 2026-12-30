@@ -13,6 +13,8 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/services"
+	"app/support/games"
 	"app/tests"
 )
 
@@ -190,7 +192,11 @@ func TestTheTwoLongestInTheRoomPlayAndTheOthersDoNotSeeTheBoard(t *testing.T) {
 
 func TestAGameWithoutRulesCannotBeStarted(t *testing.T) {
 	dana := tests.New(t)
-	code := dana.Post("/rooms", url.Values{"game": {"lowest-unique-number"}, "nickname": {"Dana"}}).
+	// A made-up Game, as every Game that opens a Room has its rules.
+	services.From(dana.Context()).Games = games.Catalog{
+		{ID: "made-up", Name: "Made Up", Section: games.Multiplayer, MinPlayers: 2, MaxPlayers: 2, Playable: true},
+	}
+	code := dana.Post("/rooms", url.Values{"game": {"made-up"}, "nickname": {"Dana"}}).
 		Prop[string]("room.code")
 
 	assertStartRefused(dana, code, "This Game can't be played yet.")

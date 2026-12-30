@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { ListingSwitch } from '@/components/listing-switch';
+import { type LowestUniqueNumberBoard, LowestUniqueNumberMatch } from '@/components/lowest-unique-number-match';
 import { MatchSettings } from '@/components/match-settings';
 import { NextMatch } from '@/components/next-match';
 import { Newcomers } from '@/components/newcomers';
@@ -19,6 +20,11 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 import type { Penalty, RoomMatch } from '@/types/rooms';
+
+/** The Match of any Game played in a Room, told apart by its Game. */
+type AnyMatch =
+    | (RoomMatch<TicTacToeBoard> & { game: 'tic-tac-toe' })
+    | (RoomMatch<LowestUniqueNumberBoard> & { game: 'lowest-unique-number' });
 
 interface Room {
     code: string;
@@ -43,7 +49,7 @@ interface Room {
     /** True while a Match is being played. */
     playing: boolean;
     /** The latest Match, to those who played in it. */
-    match: RoomMatch<TicTacToeBoard> | null;
+    match: AnyMatch | null;
     /** Why the Host can't start yet, or null. */
     start_refusal: string | null;
     /** True while the Hub's Live Now list may show the Room. */
@@ -60,17 +66,28 @@ export default function Show({ room }: { room: Room }) {
 
     if (room.match && room.match.id !== seen) {
         const { match } = room;
+        const leaveResult = () => setSeen(match.id);
+        // Someone already out of the Match has nothing more to lose by leaving.
+        const out =
+            match.game === 'lowest-unique-number' &&
+            match.board.seats.some(
+                (seat) => seat.out && match.players.some((player) => player.you && player.seat === seat.seat),
+            );
 
-        // Below the board, so that a request arriving doesn't move the squares.
+        // Below the board, so that a request arriving doesn't move what is pressed.
         return (
             <>
-                <TicTacToeMatch code={room.code} match={match} onLeaveResult={() => setSeen(match.id)} />
+                {match.game === 'lowest-unique-number' ? (
+                    <LowestUniqueNumberMatch code={room.code} match={match} onLeaveResult={leaveResult} />
+                ) : (
+                    <TicTacToeMatch code={room.code} match={match} onLeaveResult={leaveResult} />
+                )}
                 <Newcomers players={room.players} />
                 <JoinRequests code={room.code} requests={room.requests} className="mx-auto w-full max-w-xs" />
                 {me && !match.finished && (
                     <div className="flex flex-col items-center gap-1">
                         <LeaveRoomButton code={room.code} playerId={me.id} />
-                        <p className="text-sm text-muted-foreground">Leaving now loses the Match.</p>
+                        {!out && <p className="text-sm text-muted-foreground">Leaving now loses the Match.</p>}
                     </div>
                 )}
             </>

@@ -7,7 +7,7 @@
 **Status:** resolved
 
 - [x] Running Matches of shown Rooms appear with Game, Players, progress and score
-- [ ] Tic-Tac-Toe shows the two Players' wins in that Room; Lowest Unique Number shows the Round and leader
+- [x] Tic-Tac-Toe shows the two Players' wins in that Room; Lowest Unique Number shows the Round and leader
 - [x] The list carries no Room code and nothing secret
 - [x] "Ask to join" creates a Join Request; a Guest gives a Nickname first
 - [x] A request for a hidden, full or idle Room is refused, however it is sent
@@ -21,8 +21,6 @@
 - Load the shadcn skill first. Add components with `bunx --bun shadcn@latest add`.
 
 ## Comments
-
-The one box left open is half met: Tic-Tac-Toe shows its wins, and Lowest Unique Number's Round and leader wait for its rules (07).
 
 For later tickets:
 
