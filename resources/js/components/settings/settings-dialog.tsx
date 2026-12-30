@@ -1,8 +1,9 @@
-import { PaletteIcon, UserIcon } from 'lucide-react';
+import { LockIcon, PaletteIcon, UserIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AppearanceSection } from '@/components/settings/appearance-section';
 import { ProfileSection } from '@/components/settings/profile-section';
+import { SecuritySection } from '@/components/settings/security-section';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -27,6 +28,7 @@ import type { User } from '@/types/inertia';
 /** Each section is a component of its own, listed here in the order it is shown. */
 const sections = [
     { name: 'Profile', icon: UserIcon, Section: ProfileSection },
+    { name: 'Security', icon: LockIcon, Section: SecuritySection },
     { name: 'Appearance', icon: PaletteIcon, Section: AppearanceSection },
 ];
 

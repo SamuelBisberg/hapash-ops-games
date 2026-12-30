@@ -12,6 +12,7 @@ import (
 	"app/handlers/hub"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
+	"app/handlers/passwords"
 	"app/handlers/profiles"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
@@ -34,6 +35,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
+		route.Put("/settings/password", passwords.Update).Name("password.update")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
