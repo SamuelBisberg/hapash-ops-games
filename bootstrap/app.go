@@ -64,9 +64,11 @@ func configure(cfg *config.Config, env *config.Env) {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
+	user := models.CurrentUser(r)
+
 	return inertia.Props{
 		"brand":  brand.App,
 		"status": r.Session().Get("status"),
-		"auth":   inertia.Props{"user": models.CurrentUser(r)},
+		"auth":   inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
 	}, nil
 }

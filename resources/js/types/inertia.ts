@@ -22,7 +22,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             brand: Brand;
-            auth: { user: User | null };
+            auth: { user: User | null; has_password: boolean };
         };
     }
 }

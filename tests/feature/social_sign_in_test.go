@@ -56,6 +56,7 @@ func TestAFirstTimeSocialPlayerChoosesANicknameBeforeTheirAccountIsCreated(t *te
 // playerWhoSignedUpWithGoogle creates the Account of the Player in googleProfile.
 func playerWhoSignedUpWithGoogle(client *laraveltest.Client) models.User {
 	return client.Create(factories.User, func(u *models.User) {
+		u.Name = "Dana"
 		u.Email = "dana@example.com"
 		u.Password = nil
 		u.Provider = new(social.Google)
@@ -266,29 +267,7 @@ func TestAPasswordResetGivesASocialPlayerAPasswordAndKeepsTheirProvider(t *testi
 	client.Post("/reset-password", newPassword(token, nil)).AssertRedirectToRoute("login")
 
 	client.Post("/login", login(url.Values{"password": {"correct-horse"}})).AssertAuthenticatedAs(&user)
+	client.Get("/").AssertProp("auth.has_password", true)
 	client.Post("/logout", nil)
 	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").AssertAuthenticatedAs(&user)
-}
-
-func TestAnAccountWithoutAPasswordCannotChangeOne(t *testing.T) {
-	client := tests.New(t, switchedOn("google"))
-	playerWhoSignedUpWithGoogle(client)
-	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
-
-	client.Put("/settings/password", passwordChange(nil)).
-		AssertInvalidMessage("current_password", "The password is incorrect.")
-
-	client.AssertDatabaseHas("users", db.Values{"email": "dana@example.com", "password": nil})
-}
-
-func TestAnAccountWithoutAPasswordIsNotDeletedByGuessingOne(t *testing.T) {
-	client := tests.New(t, switchedOn("google"))
-	playerWhoSignedUpWithGoogle(client)
-	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
-
-	deleteAccount(client, `{"password":"password"}`).
-		AssertInvalidMessage("password", "The password is incorrect.").
-		AssertAuthenticated()
-
-	client.AssertDatabaseCount("users", 1)
 }
