@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { LogOutIcon } from 'lucide-react';
+import { LogOutIcon, SettingsIcon } from 'lucide-react';
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { User } from '@/types/inertia';
 
-export function UserMenu({ user }: { user: User }) {
+export function UserMenu({ user, onOpenSettings }: { user: User; onOpenSettings: () => void }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -33,6 +33,10 @@ export function UserMenu({ user }: { user: User }) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                    <DropdownMenuItem onSelect={onOpenSettings}>
+                        <SettingsIcon />
+                        Settings
+                    </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                         <Link href="/logout" method="post" as="button" className="w-full">
                             <LogOutIcon />
