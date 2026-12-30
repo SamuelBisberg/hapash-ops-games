@@ -6,6 +6,8 @@ export interface Brand {
     auth_image: string;
 }
 
+export type SocialProvider = 'google' | 'github' | 'microsoft';
+
 /** The logged-in Player's Account. Its `name` is their Nickname. */
 export interface User {
     id: number;

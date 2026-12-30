@@ -6,6 +6,8 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+
+	"app/support/signin"
 )
 
 type Credentials struct {
@@ -21,8 +23,8 @@ func (f *Credentials) Rules() validation.Rules {
 	)
 }
 
-func Create(*web.Request) *web.Response {
-	return inertia.Render("auth/Login")
+func Create(r *web.Request) *web.Response {
+	return inertia.Render("auth/Login", inertia.Props{"providers": signin.Providers(r)})
 }
 
 func Store(r *web.Request) *web.Response {

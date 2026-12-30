@@ -25,6 +25,18 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"SESSION_DRIVER":       "memory",
 			"SMS_SENDER":           "log",
 			"WORKFLOW_STORE":       "memory",
+
+			// Every social provider starts off, whatever the developer's .env says...
+			"SOCIAL_GOOGLE_ENABLED":      "false",
+			"SOCIAL_GOOGLE_CLIENT_ID":    "",
+			"SOCIAL_GOOGLE_SECRET":       "",
+			"SOCIAL_GITHUB_ENABLED":      "false",
+			"SOCIAL_GITHUB_CLIENT_ID":    "",
+			"SOCIAL_GITHUB_SECRET":       "",
+			"SOCIAL_MICROSOFT_ENABLED":   "false",
+			"SOCIAL_MICROSOFT_CLIENT_ID": "",
+			"SOCIAL_MICROSOFT_SECRET":    "",
+			"SOCIAL_MICROSOFT_TENANT":    "",
 		}),
 		laraveltest.RefreshDatabase,
 	}, with...)

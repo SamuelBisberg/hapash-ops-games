@@ -20,6 +20,7 @@ import (
 	"app/routes"
 	"app/services"
 	"app/support/brand"
+	"app/support/signin"
 )
 
 func Options() laravel.Options {
@@ -57,8 +58,9 @@ func Options() laravel.Options {
 	}
 }
 
-func configure(cfg *config.Config, _ *config.Env) {
+func configure(cfg *config.Config, env *config.Env) {
 	cfg.App.Name = brand.App.Name
+	signin.Configure(cfg, env)
 }
 
 func share(r *web.Request) (inertia.Props, error) {

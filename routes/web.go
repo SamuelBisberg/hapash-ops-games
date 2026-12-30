@@ -17,6 +17,8 @@ import (
 	"app/handlers/profiles"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
+	"app/handlers/socialregistrations"
+	"app/handlers/socialsessions"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -27,6 +29,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/register", registrations.Store)
 		route.Get("/login", sessions.Create).Name("login").WithHead(head.Head{Title: "Log in"})
 		route.Post("/login", sessions.Store)
+		route.Get("/auth/{provider}/redirect", socialsessions.Create)
+		route.Get("/auth/{provider}/callback", socialsessions.Store)
+		route.Get("/register/social", socialregistrations.Create).Name("register.social").WithHead(head.Head{Title: "Choose your Nickname"})
+		route.Post("/register/social", socialregistrations.Store)
 		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request").WithHead(head.Head{Title: "Forgot password"})
 		route.Post("/forgot-password", passwordresetlinks.Store)
 		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset").WithHead(head.Head{Title: "Reset password"})

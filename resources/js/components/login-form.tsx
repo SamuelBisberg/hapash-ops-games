@@ -1,13 +1,15 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import { SocialButtons } from '@/components/social-buttons';
 import { StatusAlert } from '@/components/status-alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import type { SocialProvider } from '@/types/inertia';
 
-export function LoginForm() {
+export function LoginForm({ providers }: { providers: SocialProvider[] }) {
     const { name } = usePage().props.brand;
 
     return (
@@ -65,6 +67,7 @@ export function LoginForm() {
                             Log in
                         </Button>
                     </Field>
+                    <SocialButtons providers={providers} />
                     <FieldDescription className="text-center">
                         Don&apos;t have an account? <Link href="/register">Sign up</Link>
                     </FieldDescription>
