@@ -29,11 +29,6 @@ type TicTacToeView struct {
 	Line []int `json:"line"`
 }
 
-type TicTacToeSummary struct {
-	// Filled is how many squares are taken.
-	Filled int `json:"filled"`
-}
-
 type ticTacToeState struct {
 	Seats   [2]int  `json:"seats"`
 	Squares [9]*int `json:"squares"`
@@ -117,8 +112,8 @@ func (s *ticTacToeState) View(int) any {
 	return view
 }
 
-func (s *ticTacToeState) Summary() any {
-	return TicTacToeSummary{Filled: s.filled()}
+func (s *ticTacToeState) Summary() Summary {
+	return Summary{Progress: fmt.Sprintf("%d of %d squares taken", s.filled(), len(s.Squares)), RoomWins: true}
 }
 
 func (s *ticTacToeState) Results() []Result {

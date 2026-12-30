@@ -6,14 +6,13 @@ import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 
-interface Props {
-    code: string;
+type Props = {
     game: Game;
     request: { id: number; nickname: string };
-}
+} & ({ code: string; room?: never } | { code?: never; room: number }); // One who asked from the Live Now list isn't told the code, and is sent the Room's ID instead.
 
 /** The wait for the Host to answer a Join Request. */
-export default function Waiting({ code, game, request }: Props) {
+export default function Waiting({ code, room, game, request }: Props) {
     // Keeps checking in from a background tab, so that the request doesn't lapse.
     usePoll(1500, { only: ['request'] }, { background: 'continue', mode: 'rest' });
 
@@ -32,7 +31,11 @@ export default function Waiting({ code, game, request }: Props) {
                 </p>
             </CardContent>
             <CardFooter>
-                <Form action={`/rooms/${code}/players/${request.id}`} method="delete" className="w-full">
+                <Form
+                    action={code ? `/rooms/${code}/players/${request.id}` : `/live/${room}/join-request`}
+                    method="delete"
+                    className="w-full"
+                >
                     {({ processing }) => (
                         <Button type="submit" variant="outline" className="w-full" disabled={processing}>
                             {processing && <Spinner data-icon="inline-start" />}

@@ -59,7 +59,7 @@ func TestMemoryMatchRulesWinWithEveryPairFoundAndScoreTheMoves(t *testing.T) {
 	choose(t, state, 0, 2)
 	choose(t, state, 1, 0)
 
-	if got := state.Summary(); got != (games.MemorySummary{Moves: 2, Pairs: 1}) {
+	if got := state.Summary().Progress; got != "1 of 8 pairs found, 2 moves" {
 		t.Errorf("summary = %+v", got)
 	}
 	if got := state.Results(); got != nil {
