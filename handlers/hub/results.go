@@ -1,0 +1,88 @@
+package hub
+
+import (
+	"fmt"
+
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/models"
+	"app/services"
+	"app/support/games"
+)
+
+// result is a finished Match as the Hub announces it. Anyone at all is sent it, so it
+// holds no more than the words of its pop-up.
+type result struct {
+	// ID is the Match's, by which a browser announces it only once.
+	ID int64 `json:"id"`
+	// Players are the Nicknames of those the words are about, or none if they are
+	// about the Match.
+	Players []string `json:"players"`
+	Did     string   `json:"did"`
+}
+
+func results(r *web.Request) ([]result, error) {
+	finished, err := actions.ResultsToAnnounce(r)
+	if err != nil {
+		return nil, err
+	}
+
+	announced := []result{}
+	for _, match := range finished {
+		game, _ := services.From(r).Games.Find(match.GameID)
+		announced = append(announced, announce(game, match))
+	}
+
+	return announced, nil
+}
+
+func announce(game games.Game, match models.Match) result {
+	if match.RoomID == nil {
+		return announceSolo(game, match)
+	}
+
+	if winners := nicknames(match, games.Won); len(winners) > 0 {
+		return result{ID: match.ID, Players: winners, Did: "won " + game.Name}
+	}
+
+	// A draw between more than two would be too long to name everyone in.
+	if drawn := nicknames(match, games.Draw); len(drawn) == 2 {
+		return result{ID: match.ID, Players: drawn, Did: "drew at " + game.Name}
+	}
+
+	return result{ID: match.ID, Players: []string{}, Did: game.Name + " ended in a draw"}
+}
+
+func announceSolo(game games.Game, match models.Match) result {
+	seated := match.Players[0]
+	said := result{ID: match.ID, Players: []string{nickname(seated)}, Did: "finished " + game.Name}
+	if game.ScoreUnit != "" && seated.Score != nil {
+		said.Did += fmt.Sprintf(" in %d %s", *seated.Score, game.ScoreUnit)
+		if *seated.Score != 1 {
+			said.Did += "s"
+		}
+	}
+
+	return said
+}
+
+// nickname is the one they played under. Only a Guest can be without one.
+func nickname(seated models.MatchPlayer) string {
+	if seated.Nickname == nil {
+		return "A Guest"
+	}
+
+	return *seated.Nickname
+}
+
+func nicknames(match models.Match, outcome games.Outcome) []string {
+	var named []string
+	for _, seated := range match.Players {
+		if seated.Outcome != nil && *seated.Outcome == outcome {
+			named = append(named, nickname(seated))
+		}
+	}
+
+	return named
+}
