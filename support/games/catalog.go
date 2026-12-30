@@ -1,0 +1,52 @@
+// Package games is the catalog of the Games the Hub offers.
+package games
+
+import "slices"
+
+// ID names a Game for good. Records store it, so it is never renamed or reused.
+type ID string
+
+const (
+	MemoryMatch        ID = "memory-match"
+	CodeBreaker        ID = "code-breaker"
+	TicTacToe          ID = "tic-tac-toe"
+	LowestUniqueNumber ID = "lowest-unique-number"
+	Chess              ID = "chess"
+)
+
+type Section string
+
+const (
+	SinglePlayer Section = "single-player"
+	Multiplayer  Section = "multiplayer"
+)
+
+type Game struct {
+	ID         ID      `json:"id"`
+	Name       string  `json:"name"`
+	Section    Section `json:"section"`
+	MinPlayers int     `json:"min_players"`
+	MaxPlayers int     `json:"max_players"`
+	// Minutes is how long a Match lasts, or 0 while that isn't known.
+	Minutes         int  `json:"minutes"`
+	RequiresSockets bool `json:"-"`
+	// Playable is false for a Game that is announced but can't be opened yet.
+	Playable bool `json:"playable"`
+}
+
+// Catalog is a list of Games, in the order the Hub shows them.
+type Catalog []Game
+
+// All is every Game there is.
+var All = Catalog{
+	{ID: MemoryMatch, Name: "Memory Match", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true},
+	{ID: CodeBreaker, Name: "Code Breaker", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1},
+	{ID: TicTacToe, Name: "Tic-Tac-Toe", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true},
+	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true},
+	{ID: Chess, Name: "Chess", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2},
+}
+
+// Offered leaves out the Games that require sockets while sockets are off.
+func (c Catalog) Offered(sockets bool) Catalog {
+	return slices.DeleteFunc(slices.Clone(c), func(g Game) bool { return g.RequiresSockets && !sockets })
+}
