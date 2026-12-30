@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import type { User } from '@/types/inertia';
 
+/** Sets a first password, or changes the one there is. */
 export function SecuritySection({ user }: { user: User }) {
+    const { has_password: hasPassword } = usePage().props.auth;
     const [confirmation, setConfirmation] = useState('');
 
     return (
@@ -25,18 +27,24 @@ export function SecuritySection({ user }: { user: User }) {
                 <FieldGroup>
                     {/* Tells a password manager whose password it is saving. */}
                     <input type="email" autoComplete="username" value={user.email} readOnly hidden />
-                    <Field data-invalid={!!errors.current_password}>
-                        <FieldLabel htmlFor="security-current-password">Current password</FieldLabel>
-                        <Input
-                            id="security-current-password"
-                            name="current_password"
-                            type="password"
-                            autoComplete="current-password"
-                            required
-                            aria-invalid={!!errors.current_password}
-                        />
-                        <FieldError>{errors.current_password}</FieldError>
-                    </Field>
+                    {hasPassword ? (
+                        <Field data-invalid={!!errors.current_password}>
+                            <FieldLabel htmlFor="security-current-password">Current password</FieldLabel>
+                            <Input
+                                id="security-current-password"
+                                name="current_password"
+                                type="password"
+                                autoComplete="current-password"
+                                required
+                                aria-invalid={!!errors.current_password}
+                            />
+                            <FieldError>{errors.current_password}</FieldError>
+                        </Field>
+                    ) : (
+                        <FieldDescription>
+                            Your Account has no password. Set one to log in with your email too.
+                        </FieldDescription>
+                    )}
                     <Field data-invalid={!!errors.password}>
                         <FieldLabel htmlFor="security-password">New password</FieldLabel>
                         <Input
@@ -64,7 +72,7 @@ export function SecuritySection({ user }: { user: User }) {
                     <Field orientation="horizontal">
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner data-icon="inline-start" />}
-                            Change password
+                            {hasPassword ? 'Change password' : 'Set password'}
                         </Button>
                         <p role="status" className="text-muted-foreground">
                             {confirmation}

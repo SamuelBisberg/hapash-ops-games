@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/models"
 	"app/tests"
 )
 
@@ -81,4 +82,19 @@ func TestAnAccountIsNotDeletedWithoutTheRightPassword(t *testing.T) {
 			client.AssertDatabaseHas("users", db.Values{"id": user.ID})
 		})
 	}
+}
+
+func TestAnAccountWithAPasswordIsNotDeletedByTypingItsNickname(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User, func(u *models.User) {
+		u.Name = "Dana"
+		u.Email = "dana@example.com"
+	})
+	client.Post("/login", login(nil))
+
+	deleteAccount(client, `{"nickname":"Dana"}`).
+		AssertInvalid("password").
+		AssertAuthenticatedAs(&user)
+
+	client.AssertDatabaseHas("users", db.Values{"id": user.ID})
 }

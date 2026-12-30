@@ -1,6 +1,9 @@
 package accounts
 
 import (
+	"context"
+	"strings"
+
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -11,14 +14,30 @@ import (
 	"app/support/signin"
 )
 
+// Deletion is confirmed with the password, or with the Nickname when the Account has none.
 type Deletion struct {
 	Password string `json:"password"`
+	Nickname string `json:"nickname"`
 }
 
-func (f *Deletion) Rules() validation.Rules {
+func (f *Deletion) Rules(r *web.Request) (validation.Rules, error) {
+	user := models.CurrentUser(r)
+
 	return validation.For(f,
-		rule.Field(&f.Password, rule.Required, auth.CurrentPassword),
-	)
+		rule.Field(&f.Password, rule.When(user.HasPassword(), rule.Required, auth.CurrentPassword)),
+		rule.Field(&f.Nickname, rule.When(!user.HasPassword(), rule.Required, ownNickname(user))).Label("Nickname"),
+	), nil
+}
+
+// Case is ignored, as it is everywhere a Nickname is compared.
+func ownNickname(user *models.User) validation.Rule {
+	return rule.Func(func(_ context.Context, field validation.Field) error {
+		if strings.EqualFold(field.String(), user.Name) {
+			return nil
+		}
+
+		return &validation.Failure{Message: "That isn't your Nickname."}
+	})
 }
 
 func Destroy(r *web.Request) *web.Response {
