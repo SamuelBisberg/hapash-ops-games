@@ -1,0 +1,54 @@
+package registrations
+
+import (
+	"go.laravel.com/auth"
+	"go.laravel.com/hash"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/web"
+
+	"app/models"
+	"app/rules"
+)
+
+type NewAccount struct {
+	Name     string `json:"name"`
+	Email    string `json:"email" transform:"lowercase"`
+	Password string `json:"password"`
+}
+
+func (f *NewAccount) Rules() validation.Rules {
+	return validation.For(f,
+		rules.Nickname(&f.Name, nil),
+		rules.Email(&f.Email, nil),
+		rules.NewPassword(&f.Password),
+	)
+}
+
+func Create(*web.Request) *web.Response {
+	return inertia.Render("auth/Signup")
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[NewAccount]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	password, err := hash.Make(r, form.Password)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	user := models.User{Name: form.Name, Email: form.Email, Password: password}
+	if err := model.Create(r, &user); err != nil {
+		return rules.FailedUserWrite(err)
+	}
+
+	if err := auth.Login(r, &user, false); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("home")
+}
