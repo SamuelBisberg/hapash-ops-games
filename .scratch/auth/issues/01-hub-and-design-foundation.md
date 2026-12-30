@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] The root renders the Hub for Guests, and its route is named as the home for logged-in Players
 - [x] The welcome page, its assets and its test are gone

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] The login route is named so the framework sends Guests to it
 - [x] Email is matched regardless of capitals; "remember me" works
