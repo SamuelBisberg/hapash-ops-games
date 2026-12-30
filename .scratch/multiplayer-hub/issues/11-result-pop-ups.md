@@ -22,7 +22,7 @@
 For later tickets:
 
 - **Domain:** `actions/results.go` has `ResultsToAnnounce`, the Matches that finished in the last 15 minutes. `handlers/hub/results.go` words them from the recorded outcomes and scores, so a new Game needs nothing. A Single-player Game sets `ScoreUnit` in the catalog to have its score said.
-- **Hidden Rooms:** `matches.hidden` is set when a Match ends in a hidden Room, and for all of a Room's Matches when its Host hides it, for good. It is in the create migration, so run `migrate:fresh`.
+- **Hidden Rooms:** `matches.hidden` is set only when a Match ends in a hidden Room, and keeps that result back for good. While a Room is hidden none of its results are announced; showing it again brings back the ones that ended while it was shown, if still within the 15 minutes, so they can pop up late. It is in the create migration, so run `migrate:fresh`.
 - **Sockets (12):** `components/live-now.tsx` fetches `live` and `results` together with the options in `check`. A reload on a Hub update must use them too, `onSuccess` included, or nothing pops up.
 - **Client:** `hooks/use-result-pop-ups.tsx` takes the first answer it is handed as old news, which is the reload on arriving, and pops up each later id once. The `Toaster` is inside `LiveNow`, so the switch takes it away.
 - **Tests:** `assertAnnounced` is in `tests/feature/result_pop_ups_test.go`. The client's part (once, nothing from before, the switch) has no tests; it was checked in a browser.

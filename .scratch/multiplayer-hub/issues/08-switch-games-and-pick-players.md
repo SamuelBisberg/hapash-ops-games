@@ -23,7 +23,7 @@
 For later tickets:
 
 - **Switching:** `PUT /rooms/{code}/game` calls `actions.SwitchGame`. `actions.RoomGames` is what a Room can be set to, and `room.games` sends it to the Host between Matches. The control is in `components/match-settings.tsx`.
-- **Picking:** `actions/roompicks.go` has `Playing` and `PickPlayers` (`PUT /rooms/{code}/picks`, the whole list each time). `room_players.picked` is in the create migration, so run `migrate:fresh`. It is true for a picked Player, false for one kept out while the Host's pick is short, and otherwise empty, leaving them to fill a picked Player's place. A pick is forgotten with Ready, when a Match starts or the Game changes.
+- **Picking:** `actions/roompicks.go` has `Playing` and `PickPlayers` (`PUT /rooms/{code}/picks`, the whole list each time). `room_players.picked` is in the create migration, so run `migrate:fresh`. It is a plain yes or no, beside `rooms.picks_open`: a pick that leaves a place open sets it, and then nobody is filled in, newcomers included, so Start waits for the Host. Otherwise those who have waited longest fill any place a picked Player left. A pick is forgotten with Ready, when a Match starts or the Game changes.
 - **Waiting longest:** worked out from the Room's Matches, not stored. A Player waits from coming into the Room, and again from the end of each Match they play.
 - **Sockets (12):** switching and picking change the Room, as Ready does. `rooms/Waiting.tsx` now reloads `game` as well as `request`.
 - **Tests:** `switchGame` is in `tests/feature/room_games_test.go`; `crowdedRoom`, `comeIn`, `pick`, `assertPlaying` and `playToTheEnd` in `room_picks_test.go`.

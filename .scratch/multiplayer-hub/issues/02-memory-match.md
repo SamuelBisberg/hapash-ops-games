@@ -28,6 +28,7 @@ For later tickets:
 - **Matches:** `actions/matches.go`. `actions.Choose` locks the Match, applies the choice and records the results, and `actions.MatchView` gives a seat's view. `startMatch` seats any number of Players in the order given.
 - **Columns still to add** to `2026_12_30_000010_create_matches_table`: the Room (05), then time limit, penalty and deadline (06). Then run `migrate:fresh`.
 - **Account deletion:** `actions.DeleteAccount` locks the Account, renames its records to `models.DeletedPlayer` and deletes it in one transaction. Rename other tables' records there, before the delete. `rules.Nickname` already refuses the name.
-- **Records:** `match_players` holds either `user_id` or `guest_key`. A Guest's Memory Match has no Nickname.
+- **Records:** `match_players` holds either `user_id` or `guest_key`. A Guest's Memory Match records the Nickname their session holds, if any, unless an Account has taken it since. None is ever asked for.
 - **Flips:** the cards of a pair that didn't match count as open, so they are refused until another card has been flipped.
 - **Tests:** `withAnUnshuffledDeck` (in `tests/feature/memory_match_test.go`) lays the cards out in pairs. It replaces `services.From(client.Context()).Games`, as `withASocketGame` does, so only the latter of the two calls holds.
+- **Review fixes:** `CurrentMatchPlayer` is gone. `actions.CurrentSinglePlayerMatch` and `StartSinglePlayerMatch` take an `actions.Player`, and `actions.OnlySeat` is their seat. Who a place or seat belongs to is `models.Identity`. `factories.Match` and `factories.MatchPlayer` exist.

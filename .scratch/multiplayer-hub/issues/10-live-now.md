@@ -29,6 +29,6 @@ For later tickets:
 - **Asking from the list:** it goes by Room ID at `/live/{room}/join-request`, and its asker isn't told the code until the Host lets them in, or they could walk in between Matches. So they wait at that URL, not at `/rooms/{code}`. `rooms/Waiting.tsx` takes either `code` or `room`.
 - **Hidden Rooms (11):** the column is `rooms.hidden`, false by default, so run `migrate:fresh`. The Lobby prop is `listed`.
 - **Up to date (11):** `LiveNow` brings every listed Room with a running Match up to date, which can finish Matches. Call it before looking for new results.
-- **The switch (11):** `useLiveView()` in `hooks/use-live-view.ts`. The Hub's 30-second poll is in `components/live-now.tsx`, which is only mounted while the switch is on, and reloads only `live`.
+- **The switch (11):** `useLiveNowShown()` in `hooks/use-live-now.ts`, kept under `live-now`. The Hub's 30-second poll is in `components/live-now.tsx`, which is only mounted while the switch is on, and reloads only `live`.
 - **Flash:** a poll drops flash data, so `AppLayout` now holds on to the `notice` while the Player stays on the page. Errors from the list are under `live`.
 - **Tests:** `liveRoom`, `liveNow`, `onlyLive` and `setListed` are in `tests/feature/live_now_test.go`, `askToJoin` and `liveRequestPath` in `live_requests_test.go`.

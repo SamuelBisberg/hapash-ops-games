@@ -98,8 +98,8 @@ None of them requires sockets.
 
 | Table | One row per | What it holds |
 | --- | --- | --- |
-| `rooms` | Room | code, Game ID, Host, time limit, penalty, shown on the live list, last activity, when closed |
-| `room_players` | Player in a Room | Account or Guest key, Nickname, status (requested, member, declined, left, removed), ready, picked to play, joined, last seen |
+| `rooms` | Room | code, Game ID, Host, time limit, penalty, shown on the live list, whether the Host left a place open, last activity, when closed |
+| `room_players` | Player in a Room | Account or Guest key, Nickname, status (requested, member, declined, lapsed, left, removed), ready, picked to play, joined, last seen |
 | `matches` | Match | Game ID, Room (empty for Single-player), state as JSON, time limit, penalty, deadline, started, ended, finished or abandoned |
 | `match_players` | Player in a Match | Account (empty for a Guest), Guest key, Nickname at the time, seat, score, won, lost or draw |
 
@@ -113,7 +113,7 @@ None of them requires sockets.
 - A code is 5 characters without look-alikes, accepted in any case, unique among open Rooms. Wrong-code attempts are throttled.
 - A Nickname follows the Account rules (2 to 24 characters, compared ignoring case). A Guest can't take an Account's Nickname.
 - Only the Host switches Game, between Matches, and only to a playable Game that is offered.
-- When the Room has more members than the Game takes, the Host picks who plays. Those waiting longest are preselected.
+- When the Room has more members than the Game takes, the Host picks who plays. Those waiting longest are preselected. A place the Host leaves open stays open.
 - Start needs at least the Game's minimum, and every Player who will play must be ready. Ready resets after each Match, and when the Game, time limit or penalty changes.
 - A Player has gone after pressing Leave, or after about 2 minutes without their browser checking in.
 - When the Host goes, the Player who has been in the Room longest becomes Host.
@@ -123,7 +123,7 @@ None of them requires sockets.
 
 - Between Matches, someone with the code or link joins straight away.
 - While a Match is running, joining creates a Join Request, from the code, the link or the live list. The Host accepts or declines. An accepted Player waits in the Room and plays from the next Match. There are no spectators.
-- The Host sees requests everywhere in the Room, in a Match too, whatever their Live Now switch says. A new Host inherits pending requests.
+- The Host sees requests everywhere in the Room, in a Match too, whatever their Live Now switch says. A new Host inherits pending requests. When no member is left they lapse, and their Players are told.
 - Members see who joins the next Match.
 
 ### Time limit and penalty
@@ -144,7 +144,7 @@ None of them requires sockets.
 ### Live Now
 
 - "Live now" lists the running Matches of Rooms that are shown: Game, Players, progress and score. For Tic-Tac-Toe the score is the two Players' wins in that Room so far. For Lowest Unique Number it is the Round and the leader.
-- A Room is shown unless its Host hides it. A hidden Room's results are not announced either.
+- A Room is shown unless its Host hides it. A hidden Room's results are not announced either, and neither, ever, is a Match that ended while its Room was hidden.
 - "Ask to join" creates a Join Request. A request from the live list to a Room that is hidden, full or between Matches is refused.
 - The list and the pop-ups never carry a Room code.
 - A pop-up on the Hub announces each finished Match, such as "Dana won Tic-Tac-Toe" or "Noa finished Memory Match in 12 moves". Abandoned Matches are not announced.

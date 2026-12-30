@@ -33,4 +33,4 @@ For later tickets:
 - **Locks:** `lockRoom` locks by ID. `lockOpenRoom` (`actions/roommatches.go`) also refuses a closed Room and lists its members.
 - **Matches:** columns were added to the `rooms` and `room_players` create migrations, so run `migrate:fresh`.
 - **Tests:** `playerPath` and `leave` are in `tests/feature/room_leaving_test.go`, `checkInFor` in `room_closing_test.go`. The `RoomPlayer` and `Room` factories set the times that keep them present and open.
-
+- **Review fixes:** the Host now removes from the Match screen too, where they see the Players card (`components/room-players.tsx`) in place of `Newcomers`. The dialog warns that a playing member loses the Match.
