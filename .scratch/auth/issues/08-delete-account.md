@@ -23,3 +23,5 @@ For later tickets:
 - **Focus:** a form with `disableWhileProcessing` is `inert` while it sends, which drops the focus. The deletion form leaves it off and focuses the password field on error.
 
 Not covered: nothing limits how often a password can be tried here, so someone at an unlocked desk can keep guessing. The ticket and spec don't ask for a limit.
+
+Since the code review: password guesses here are throttled, with the count shared with change password (`rules.CurrentPassword`).

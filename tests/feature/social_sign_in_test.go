@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/auth/social"
 	"go.laravel.com/db"
@@ -150,6 +151,35 @@ func TestLeavingTheNicknameStepCreatesNothing(t *testing.T) {
 
 	client.Get("/").AssertProp("auth.user", nil)
 
+	client.AssertDatabaseCount("users", 0)
+}
+
+// Whoever sits down at this browser next must not get the Account.
+func TestLeavingForTheLoginOrSignupPageForgetsTheProfile(t *testing.T) {
+	for _, page := range []string{"/login", "/register"} {
+		t.Run(page, func(t *testing.T) {
+			client := tests.New(t, switchedOn("google"))
+			arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
+
+			client.Get(page).AssertOK()
+
+			client.Get("/register/social").AssertRedirectToRoute("login")
+			client.Post("/register/social", url.Values{"name": {"Dana"}}).AssertGuest()
+			client.AssertDatabaseCount("users", 0)
+		})
+	}
+}
+
+func TestAProfileWaitsTenMinutesForItsNickname(t *testing.T) {
+	client := tests.New(t, switchedOn("google"))
+	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
+
+	client.Travel(9 * time.Minute)
+	client.Get("/register/social").AssertInertia("auth/Nickname")
+
+	client.Travel(time.Minute)
+	client.Get("/register/social").AssertRedirectToRoute("login")
+	client.Post("/register/social", url.Values{"name": {"Dana"}}).AssertGuest()
 	client.AssertDatabaseCount("users", 0)
 }
 

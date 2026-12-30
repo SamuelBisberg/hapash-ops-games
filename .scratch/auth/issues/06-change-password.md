@@ -23,3 +23,5 @@ For later tickets:
 - **Tests:** `passwordChange(url.Values{...})` in `tests/feature/password_change_test.go`.
 
 Not covered: wrong current passwords are not throttled, unlike wrong logins, so someone at an unlocked desk can keep guessing. The ticket didn't ask for a limit.
+
+Since the code review: wrong current passwords are throttled (`rules.CurrentPassword`, 5 a minute per Account and client, counted together with account deletion).

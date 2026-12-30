@@ -27,12 +27,12 @@ export function DeleteAccount({ user }: { user: User }) {
     return (
         <section aria-labelledby="delete-account-heading" className="flex flex-col items-start gap-2">
             <h3 id="delete-account-heading" className="font-medium">
-                Delete account
+                Delete Account
             </h3>
             <p className="text-muted-foreground">Your Account is removed for good. This can't be undone.</p>
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button variant="destructive">Delete account</Button>
+                    <Button variant="destructive">Delete Account</Button>
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
@@ -50,6 +50,7 @@ export function DeleteAccount({ user }: { user: User }) {
                             )}
                         </DialogDescription>
                     </DialogHeader>
+                    {/* No disableWhileProcessing: an inert form drops the focus that onError gives back. */}
                     <Form
                         action="/settings/account"
                         method="delete"
@@ -81,7 +82,7 @@ export function DeleteAccount({ user }: { user: User }) {
                                     </DialogClose>
                                     <Button type="submit" variant="destructive" disabled={processing}>
                                         {processing && <Spinner data-icon="inline-start" />}
-                                        Delete account
+                                        Delete Account
                                     </Button>
                                 </DialogFooter>
                             </FieldGroup>

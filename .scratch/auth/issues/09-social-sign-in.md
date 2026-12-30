@@ -35,3 +35,5 @@ For later tickets:
 - **Password change and deletion (06, 08):** an Account without a password is told "The password is incorrect." and nothing changes, until ticket 11 gives it its own forms.
 - **Login page:** `StatusAlert` now also shows a flashed `error`, in the destructive style, which is how a refusal is sent. Buttons are `components/social-buttons.tsx`, fed by the `providers` prop of the login and signup pages.
 - **Tests:** `switchedOn("google")`, `googleProfile()`, `arriveFromGoogle(client, profile)` and `playerWhoSignedUpWithGoogle(client)` in `tests/feature/social_*_test.go`. `tests/tests.go` turns every provider off, whatever `.env` says.
+
+Since the code review: `signin.Answer` and `signin.LogIn` are now `actions.LogInToExistingAccount` and `actions.LogInFromProvider`, and `support/signin` holds the providers, the `Profile` and the pending one. The pending profile lasts 10 minutes and is forgotten when the login or signup page is shown. A password reset keeps the provider link only of an Account whose email is confirmed.

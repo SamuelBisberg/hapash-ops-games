@@ -2,12 +2,15 @@ package models
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/auth/social"
+	"go.laravel.com/db"
 	"go.laravel.com/mail"
+	"go.laravel.com/model"
 )
 
 type User struct {
@@ -62,4 +65,33 @@ func (u User) MailAddress() mail.Address {
 
 func CurrentUser(ctx context.Context) *User {
 	return auth.User[User](ctx)
+}
+
+// AsLoaded queries user only while the Account has the sign-in methods it had when
+// user was loaded. What a logged-in Player changes goes through it, so that a request
+// still in flight when those methods were removed changes nothing. See ADR 0001.
+func AsLoaded(user *User) *model.Builder[User] {
+	return model.Query[User]().
+		WhereEq("id", user.ID).
+		WhereEq("password", user.Password).
+		WhereEq("provider", user.Provider).
+		WhereEq("provider_id", user.ProviderID)
+}
+
+// Users is the app's [auth.Users]: a new password is stored only for an Account that
+// is still as loaded.
+type Users struct {
+	auth.ModelUsers[User]
+}
+
+func (Users) UpdatePassword(ctx context.Context, user *User, hash string) error {
+	updated, err := AsLoaded(user).Update(ctx, db.Values{"password": hash})
+	if err != nil {
+		return fmt.Errorf("updating a password: %w", err)
+	}
+	if updated == 0 {
+		return auth.ErrUnauthenticated
+	}
+
+	return nil
 }

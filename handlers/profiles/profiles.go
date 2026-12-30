@@ -8,7 +8,6 @@ import (
 
 	"app/models"
 	"app/rules"
-	"app/support/signin"
 )
 
 type Profile struct {
@@ -37,9 +36,9 @@ func Update(r *web.Request) *web.Response {
 		changes["email_verified_at"] = nil
 	}
 
-	updated, err := signin.AsLoaded(user).Update(r, changes)
+	updated, err := models.AsLoaded(user).Update(r, changes)
 	if err != nil {
-		return rules.FailedUserWrite(err, user)
+		return web.Fail(rules.UserWriteError(err, user))
 	}
 	if updated == 0 {
 		return web.Back()

@@ -2,11 +2,12 @@
 package rules
 
 import (
+	"fmt"
 	"strings"
 
 	"go.laravel.com/db"
-	"go.laravel.com/hash"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
@@ -33,10 +34,6 @@ func Email(email *string, owner *models.User) rule.FieldRules {
 	return rule.Field(email, rule.Required, rule.Email, rule.Max(255), unique)
 }
 
-func NewPassword(password *string) rule.FieldRules {
-	return rule.Field(password, rule.Required, rule.Min(8), hash.Password, rule.Confirmed)
-}
-
 // A Guest who finds their email in use most likely has an Account already.
 func emailTakenBy(owner *models.User) string {
 	if owner == nil {
@@ -46,18 +43,22 @@ func emailTakenBy(owner *models.User) string {
 	return emailTaken
 }
 
-// FailedUserWrite responds to an error from writing a user. Two requests can both pass
+// UserWriteError explains an error from writing a user. Two requests can both pass
 // validation for one Nickname or email, so the loser gets the error validation would have given.
 // Pass the same owner as to Nickname and Email.
-func FailedUserWrite(err error, owner *models.User) *web.Response {
+func UserWriteError(err error, owner *models.User) error {
 	if db.IsUniqueViolation(err) {
 		switch {
 		case strings.Contains(err.Error(), "users_name_lower_unique"):
-			return web.Invalid("name", nicknameTaken)
+			return invalid("name", nicknameTaken)
 		case strings.Contains(err.Error(), "users_email_unique"):
-			return web.Invalid("email", emailTakenBy(owner))
+			return invalid("email", emailTakenBy(owner))
 		}
 	}
 
-	return web.Fail(err)
+	return fmt.Errorf("writing a user: %w", err)
+}
+
+func invalid(field, message string) error {
+	return &web.InputError{Fields: validation.Errors{{Field: field, Messages: []string{message}}}}
 }

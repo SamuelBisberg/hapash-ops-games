@@ -1,5 +1,5 @@
-// Package signin is social sign-in: which providers are on, and what becomes of
-// the profile one of them gives back.
+// Package signin is what social sign-in is made of: which providers are on, and the
+// profile one of them gives back.
 package signin
 
 import (
@@ -12,12 +12,24 @@ import (
 	"go.laravel.com/config"
 )
 
+// supported lists the providers in the order they are offered, each with where the
+// framework looks for its credentials.
+var supported = []struct {
+	provider social.Provider
+	client   func(*config.Social) **config.OAuthClient
+}{
+	{social.Google, func(s *config.Social) **config.OAuthClient { return &s.Google }},
+	{social.GitHub, func(s *config.Social) **config.OAuthClient { return &s.GitHub }},
+	{social.Microsoft, func(s *config.Social) **config.OAuthClient { return &s.Microsoft }},
+}
+
 // Configure hands the framework the credentials of each provider that is on, from
 // the app's own SOCIAL_ variables, so a provider is on exactly when it has some.
 func Configure(cfg *config.Config, env *config.Env) {
-	cfg.Social.Google = credentials(env, social.Google)
-	cfg.Social.GitHub = credentials(env, social.GitHub)
-	cfg.Social.Microsoft = credentials(env, social.Microsoft)
+	for _, s := range supported {
+		*s.client(&cfg.Social) = credentials(env, s.provider)
+	}
+
 	cfg.Social.MicrosoftTenant = env.String("SOCIAL_MICROSOFT_TENANT", "common")
 }
 
@@ -52,19 +64,15 @@ func Providers(ctx context.Context) []social.Provider {
 	clients := config.From(ctx).Social
 	on := []social.Provider{}
 
-	if clients.Google != nil {
-		on = append(on, social.Google)
-	}
-	if clients.GitHub != nil {
-		on = append(on, social.GitHub)
-	}
-	if clients.Microsoft != nil {
-		on = append(on, social.Microsoft)
+	for _, s := range supported {
+		if *s.client(&clients) != nil {
+			on = append(on, s.provider)
+		}
 	}
 
 	return on
 }
 
-func On(ctx context.Context, provider social.Provider) bool {
+func IsOn(ctx context.Context, provider social.Provider) bool {
 	return slices.Contains(Providers(ctx), provider)
 }

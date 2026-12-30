@@ -24,6 +24,8 @@ func (f *Credentials) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	signin.ForgetPending(r)
+
 	return inertia.Render("auth/Login", inertia.Props{"providers": signin.Providers(r)})
 }
 

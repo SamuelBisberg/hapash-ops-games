@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import { AuthHeading } from '@/components/auth-heading';
 import { StatusAlert } from '@/components/status-alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -13,12 +14,9 @@ export function ForgotPasswordForm() {
         <Form action="/forgot-password" method="post" disableWhileProcessing>
             {({ errors, processing }) => (
                 <FieldGroup>
-                    <div className="flex flex-col items-center gap-2 text-center">
-                        <h1 className="text-2xl font-bold">Forgot your password?</h1>
-                        <p className="text-sm text-balance text-muted-foreground">
-                            We&apos;ll email you a link to reset your {name} password
-                        </p>
-                    </div>
+                    <AuthHeading title="Forgot your password?">
+                        We&apos;ll email you a link to reset your {name} password
+                    </AuthHeading>
                     <StatusAlert />
                     <Field data-invalid={!!errors.email}>
                         <FieldLabel htmlFor="email">Email</FieldLabel>

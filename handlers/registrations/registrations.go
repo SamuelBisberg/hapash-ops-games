@@ -28,6 +28,8 @@ func (f *NewAccount) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	signin.ForgetPending(r)
+
 	return inertia.Render("auth/Signup", inertia.Props{"providers": signin.Providers(r)})
 }
 
@@ -44,7 +46,7 @@ func Store(r *web.Request) *web.Response {
 
 	user := models.User{Name: form.Name, Email: form.Email, Password: &password}
 	if err := model.Create(r, &user); err != nil {
-		return rules.FailedUserWrite(err, nil)
+		return web.Fail(rules.UserWriteError(err, nil))
 	}
 
 	if err := auth.Login(r, &user, false); err != nil {

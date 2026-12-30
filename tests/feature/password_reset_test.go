@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
 	"strings"
 	"testing"
@@ -16,7 +17,7 @@ import (
 	"app/tests"
 )
 
-const resetRequested = "If that email has an account, we've sent it a reset link."
+const resetRequested = "If that email has an Account, we've sent it a reset link."
 
 func TestAResetRequestAnswersTheSameWhetherOrNotTheEmailHasAnAccount(t *testing.T) {
 	for name, request := range map[string]struct {
@@ -75,9 +76,7 @@ func newPassword(token string, with url.Values) url.Values {
 		"password_confirmation": {"correct-horse"},
 	}
 
-	for field, value := range with {
-		form[field] = value
-	}
+	maps.Copy(form, with)
 
 	return form
 }

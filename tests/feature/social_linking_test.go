@@ -23,10 +23,7 @@ const oldSignInMethodsRemoved = "Your email address had never been confirmed on 
 
 // accountNobodyConfirmed is what anyone can make by signing up with dana's email address.
 func accountNobodyConfirmed(client *laraveltest.Client) models.User {
-	return client.Create(factories.User, func(u *models.User) {
-		u.Email = "dana@example.com"
-		u.EmailVerifiedAt = nil
-	})
+	return client.Create(factories.User.State(factories.Unverified), func(u *models.User) { u.Email = "dana@example.com" })
 }
 
 func TestAConfirmedProviderEmailReachesTheAccountNobodyHadConfirmed(t *testing.T) {
@@ -80,29 +77,43 @@ var previousHolders = map[string]func(holder *laraveltest.Client){
 	},
 }
 
+// ownershipProofs are the ways dana can show that dana@example.com is theirs.
+var ownershipProofs = map[string]func(owner *laraveltest.Client){
+	"by signing in with Google": func(owner *laraveltest.Client) {
+		arriveFromGoogle(owner, googleProfile()).Get("/auth/google/callback").AssertAuthenticated()
+	},
+	"by resetting the password": func(owner *laraveltest.Client) {
+		_, token := resetLink(owner)
+		owner.Post("/reset-password", newPassword(token, nil)).AssertValid()
+		owner.Post("/login", login(url.Values{"password": {"correct-horse"}})).AssertAuthenticated()
+	},
+}
+
 func TestEarlierSessionsAndRememberCookiesStopWorking(t *testing.T) {
 	for name, logIn := range previousHolders {
-		// Only the database store can delete a user's sessions, so the others must end them too.
-		for _, driver := range []string{"database", "memory"} {
-			for when, afterwards := range map[string]time.Duration{
-				"while sessions last": 0,
-				"after sessions end":  longAfterTheSession,
-			} {
-				t.Run(name+"/"+driver+"/"+when, func(t *testing.T) {
-					holder := tests.New(t, switchedOn("google"), switchedOn("github"),
-						laraveltest.Env(map[string]string{"SESSION_DRIVER": driver}))
-					logIn(holder)
-					holder.Get("/").AssertProp("auth.user.email", "dana@example.com")
-					owner := holder.NewBrowser()
+		for proof, prove := range ownershipProofs {
+			// Only the database store can delete a user's sessions, so the others must end them too.
+			for _, driver := range []string{"database", "memory"} {
+				for when, afterwards := range map[string]time.Duration{
+					"while sessions last": 0,
+					"after sessions end":  longAfterTheSession,
+				} {
+					t.Run(name+"/"+proof+"/"+driver+"/"+when, func(t *testing.T) {
+						holder := tests.New(t, switchedOn("google"), switchedOn("github"),
+							laraveltest.Env(map[string]string{"SESSION_DRIVER": driver}))
+						logIn(holder)
+						holder.Get("/").AssertProp("auth.user.email", "dana@example.com")
+						owner := holder.NewBrowser()
 
-					arriveFromGoogle(owner, googleProfile()).Get("/auth/google/callback").AssertAuthenticated()
-					holder.Travel(afterwards)
+						prove(owner)
+						holder.Travel(afterwards)
 
-					holder.Get("/").AssertProp("auth.user", nil)
-					if afterwards == 0 {
-						owner.Get("/").AssertProp("auth.user.email", "dana@example.com")
-					}
-				})
+						holder.Get("/").AssertProp("auth.user", nil)
+						if afterwards == 0 {
+							owner.Get("/").AssertProp("auth.user.email", "dana@example.com")
+						}
+					})
+				}
 			}
 		}
 	}
@@ -175,10 +186,9 @@ func TestARequestInFlightDuringTheLinkChangesNothing(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			holder := tests.New(t, switchedOn("google"))
-			asItWas := holder.Create(factories.User, func(u *models.User) {
+			asItWas := holder.Create(factories.User.State(factories.Unverified), func(u *models.User) {
 				u.Name = "Mallory"
 				u.Email = "dana@example.com"
-				u.EmailVerifiedAt = nil
 				request.account(u)
 			})
 			owner := holder.NewBrowser()
@@ -207,9 +217,8 @@ func TestAPreviousProviderLinkStopsWorking(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			client := tests.New(t, switchedOn("google"), switchedOn("github"))
-			user := client.Create(factories.User, func(u *models.User) {
+			user := client.Create(factories.User.State(factories.Unverified), func(u *models.User) {
 				u.Email = "dana@example.com"
-				u.EmailVerifiedAt = nil
 				u.Password = nil
 				u.Provider = new(previous.provider)
 				u.ProviderID = new(previous.profile.ID)
@@ -230,9 +239,8 @@ func TestAPreviousProviderLinkStopsWorking(t *testing.T) {
 func TestAResetLinkThePreviousHolderAlreadyHasStopsWorking(t *testing.T) {
 	client := tests.New(t, switchedOn("google"))
 	mails := mailtest.New(client)
-	client.Create(factories.User, func(u *models.User) {
+	client.Create(factories.User.State(factories.Unverified), func(u *models.User) {
 		u.Email = "mallory@example.com"
-		u.EmailVerifiedAt = nil
 	})
 	client.Post("/forgot-password", url.Values{"email": {"mallory@example.com"}})
 	link, _ := url.Parse(mails.Queued[auth.ResetPasswordEmail]()[0].Mailable.URL)

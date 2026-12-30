@@ -45,7 +45,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "status", "If that email has an account, we've sent it a reset link.")
+	inertia.Flash(r, "status", "If that email has an Account, we've sent it a reset link.")
 
 	return web.RedirectRoute("password.request")
 }

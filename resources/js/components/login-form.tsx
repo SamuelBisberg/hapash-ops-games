@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import { AuthHeading } from '@/components/auth-heading';
 import { SocialButtons } from '@/components/social-buttons';
 import { StatusAlert } from '@/components/status-alert';
 import { Button } from '@/components/ui/button';
@@ -16,10 +17,7 @@ export function LoginForm({ providers }: { providers: SocialProvider[] }) {
         <Form action="/login" method="post" disableWhileProcessing resetOnError={['password']}>
             {({ errors, processing }) => (
                 <FieldGroup>
-                    <div className="flex flex-col items-center gap-2 text-center">
-                        <h1 className="text-2xl font-bold">Welcome back</h1>
-                        <p className="text-sm text-balance text-muted-foreground">Log in to your {name} account</p>
-                    </div>
+                    <AuthHeading title="Welcome back">Log in to your {name} Account</AuthHeading>
                     <StatusAlert />
                     <Field data-invalid={!!errors.email}>
                         <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -69,7 +67,7 @@ export function LoginForm({ providers }: { providers: SocialProvider[] }) {
                     </Field>
                     <SocialButtons providers={providers} />
                     <FieldDescription className="text-center">
-                        Don&apos;t have an account? <Link href="/register">Sign up</Link>
+                        Don&apos;t have an Account? <Link href="/register">Sign up</Link>
                     </FieldDescription>
                 </FieldGroup>
             )}
