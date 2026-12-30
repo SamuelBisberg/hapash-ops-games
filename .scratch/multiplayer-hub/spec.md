@@ -105,7 +105,7 @@ None of them requires sockets.
 
 - Records are never deleted when a Room closes.
 - A Player is recognised by their Account when logged in, and otherwise by a random key in their session.
-- Schema changes are new, forward-only migrations.
+- No migrations that add or alter columns: a column goes into the migration that creates its table, and a development database is rebuilt with `migrate:fresh`. A new table gets its own create migration.
 
 ### Rooms
 

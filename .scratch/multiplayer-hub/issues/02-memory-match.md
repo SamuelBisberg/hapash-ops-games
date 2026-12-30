@@ -10,7 +10,7 @@
 - [ ] The browser never receives the faces of hidden cards
 - [ ] Flipping a matched or open card is refused, and two flips arriving together can't overwrite each other
 - [ ] A refresh shows the same Match; a new Match abandons the unfinished one
-- [ ] `matches` and `match_players` are added by forward-only migrations
+- [ ] `matches` and `match_players` each have a create-table migration
 - [ ] Deleting an Account unlinks its records and renames them "Deleted Player", a name nobody can take
 - [ ] Feature tests and rules tests cover the above
 
