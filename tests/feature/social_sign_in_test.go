@@ -183,7 +183,7 @@ func TestAnUnconfirmedProviderEmailIsRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client := tests.New(t, switchedOn("google"))
 			if exists {
-				playerWithAnAccount(client)
+				accountNobodyConfirmed(client)
 			}
 			profile := googleProfile()
 			profile.EmailVerified = false
@@ -194,34 +194,26 @@ func TestAnUnconfirmedProviderEmailIsRefused(t *testing.T) {
 				AssertGuest()
 
 			client.Get("/register/social").AssertRedirectToRoute("login")
+			if exists {
+				client.AssertDatabaseHas("users", db.Values{"provider": nil, "email_verified_at": nil})
+				client.Post("/login", login(nil)).AssertAuthenticated()
+			}
 		})
 	}
 }
 
-func TestAnEmailThatAlreadyHasAnAccountIsToldToLogInWithAPassword(t *testing.T) {
-	client := tests.New(t, switchedOn("google"))
-	playerWithAnAccount(client)
-
-	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").
-		AssertRedirectToRoute("login").
-		AssertFlash("error", "There is already an Account with this email. Log in with your password.").
-		AssertGuest()
-
-	client.AssertDatabaseCount("users", 1)
-	client.AssertDatabaseHas("users", db.Values{"provider": nil, "provider_id": nil})
-}
-
-func TestAnEmailTakenDuringTheNicknameStepIsRefused(t *testing.T) {
+func TestAnEmailTakenDuringTheNicknameStepReachesThatAccount(t *testing.T) {
 	client := tests.New(t, switchedOn("google"))
 	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback")
 
-	playerWithAnAccount(client)
+	user := accountNobodyConfirmed(client)
 
 	client.Post("/register/social", url.Values{"name": {"Dana"}}).
-		AssertRedirectToRoute("login").
-		AssertFlash("error", "There is already an Account with this email. Log in with your password.").
-		AssertGuest()
+		AssertRedirectToRoute("home").
+		AssertFlash("notice", oldSignInMethodsRemoved).
+		AssertAuthenticatedAs(&user)
 	client.AssertDatabaseCount("users", 1)
+	client.AssertDatabaseHas("users", db.Values{"provider_id": "g-1", "password": nil})
 }
 
 func TestCancellingAtTheProviderReturnsToLogin(t *testing.T) {
@@ -256,6 +248,8 @@ func TestAnAccountWithoutAPasswordCannotLogInWithOne(t *testing.T) {
 	client.Post("/login", login(url.Values{"password": {""}})).
 		AssertInvalid("password").
 		AssertGuest()
+	// What its sessions are tied to instead of a password.
+	client.Post("/login", login(url.Values{"password": {"google:g-1"}})).AssertGuest()
 }
 
 func TestAPasswordResetGivesASocialPlayerAPasswordAndKeepsTheirProvider(t *testing.T) {

@@ -3,12 +3,12 @@ package accounts
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/support/signin"
 )
 
 type Deletion struct {
@@ -31,7 +31,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Delete(r, user); err != nil {
+	if _, err := signin.AsLoaded(user).Delete(r); err != nil {
 		return web.Fail(err)
 	}
 
