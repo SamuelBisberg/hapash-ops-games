@@ -109,12 +109,9 @@ func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 // for good. It returns [HostRemoves] to anyone else.
 func RemoveFromRoom(ctx context.Context, room models.Room, host Player, placeID int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForHost(ctx, room, host, HostRemoves)
 		if err != nil {
 			return err
-		}
-		if asking, ok := host.in(members); !ok || !locked.HostedBy(asking) {
-			return HostRemoves
 		}
 
 		place := model.Query[models.RoomPlayer]().WhereEq("room_id", locked.ID).WhereEq("id", placeID)

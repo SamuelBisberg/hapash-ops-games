@@ -9,18 +9,15 @@ import { MatchSettings } from '@/components/match-settings';
 import { NextMatch } from '@/components/next-match';
 import { Newcomers } from '@/components/newcomers';
 import { PlayerPicker } from '@/components/player-picker';
-import { RemovePlayerButton } from '@/components/remove-player-button';
+import { RoomPlayers } from '@/components/room-players';
 import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { useUpdates } from '@/hooks/use-updates';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
-import type { Penalty, RoomMatch } from '@/types/rooms';
+import type { Penalty, RoomMatch, RoomPlayer } from '@/types/rooms';
 
 /** The Match of any Game played in a Room, told apart by its Game. */
 type AnyMatch =
@@ -34,19 +31,12 @@ interface Room {
     link: string;
     game: Game;
     capacity: number;
-    players: {
-        id: number;
-        nickname: string;
-        host: boolean;
-        you: boolean;
-        ready: boolean;
-        plays: boolean;
-        /** True for those who aren't in the Match being played. */
-        waits: boolean;
-    }[];
+    players: RoomPlayer[];
     /** The seconds each Turn or Round gets, and what running out of them costs. */
     time_limit: number;
     penalty: Penalty;
+    /** The time limits the Host can choose from. */
+    time_limits: number[];
     /** The Join Requests, which only the Host is sent. */
     requests: { id: number; nickname: string }[];
     /** True while a Match is being played. */
@@ -71,24 +61,26 @@ export default function Show({ room }: { room: Room }) {
 
     if (room.match && room.match.id !== seen) {
         const { match } = room;
-        const leaveResult = () => setSeen(match.id);
-        // Someone already out of the Match has nothing more to lose by leaving.
-        const out =
-            match.game === 'lowest-unique-number' &&
-            match.board.seats.some(
-                (seat) => seat.out && match.players.some((player) => player.you && player.seat === seat.seat),
-            );
+        const { board, out } = played(room.code, match, () => setSeen(match.id));
 
         // Below the board, so that a request arriving doesn't move what is pressed.
         return (
             <>
-                {match.game === 'lowest-unique-number' ? (
-                    <LowestUniqueNumberMatch code={room.code} match={match} onLeaveResult={leaveResult} />
-                ) : (
-                    <TicTacToeMatch code={room.code} match={match} onLeaveResult={leaveResult} />
-                )}
-                <Newcomers players={room.players} />
+                {board}
                 <JoinRequests code={room.code} requests={room.requests} className="mx-auto w-full max-w-xs" />
+                {me?.host && !match.finished ? (
+                    <RoomPlayers
+                        code={room.code}
+                        players={room.players}
+                        capacity={room.capacity}
+                        playing={room.playing}
+                        host
+                        size="sm"
+                        className="mx-auto w-full max-w-xs"
+                    />
+                ) : (
+                    <Newcomers players={room.players} />
+                )}
                 {me && !match.finished && (
                     <div className="flex flex-col items-center gap-1">
                         <LeaveRoomButton code={room.code} playerId={me.id} />
@@ -116,42 +108,19 @@ export default function Show({ room }: { room: Room }) {
                 </CardContent>
             </Card>
             <JoinRequests code={room.code} requests={room.requests} />
-            <Card>
-                <CardHeader>
-                    <CardTitle>Players</CardTitle>
-                    <CardAction>
-                        <Badge variant="secondary">
-                            {room.players.length} / {room.capacity}
-                        </Badge>
-                    </CardAction>
-                </CardHeader>
-                <CardContent>
-                    <ul className="flex flex-col gap-3">
-                        {room.players.map((player) => (
-                            <li key={player.id} className="flex items-center gap-3">
-                                <Avatar size="sm">
-                                    <AvatarFallback>{Array.from(player.nickname)[0]?.toUpperCase()}</AvatarFallback>
-                                </Avatar>
-                                <bdi className="min-w-0 flex-1 truncate">{player.nickname}</bdi>
-                                {player.you && <Badge variant="outline">You</Badge>}
-                                {player.ready && <Badge variant="secondary">Ready</Badge>}
-                                {room.playing && !player.waits && <Badge variant="secondary">Playing</Badge>}
-                                {!player.plays && (!room.playing || player.waits) && (
-                                    <Badge variant="outline">Sits out</Badge>
-                                )}
-                                {player.waits && player.plays && <Badge variant="outline">Next Match</Badge>}
-                                {player.host && <Badge>Host</Badge>}
-                                {me?.host && !player.you && <RemovePlayerButton code={room.code} player={player} />}
-                            </li>
-                        ))}
-                    </ul>
-                </CardContent>
-            </Card>
+            <RoomPlayers
+                code={room.code}
+                players={room.players}
+                capacity={room.capacity}
+                playing={room.playing}
+                host={Boolean(me?.host)}
+            />
             <MatchSettings
                 code={room.code}
                 game={room.game.id}
                 games={room.games}
                 timeLimit={room.time_limit}
+                timeLimits={room.time_limits}
                 penalty={room.penalty}
                 editable={Boolean(me?.host) && !room.playing}
             />
@@ -162,6 +131,20 @@ export default function Show({ room }: { room: Room }) {
             {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
         </div>
     );
+}
+
+/** The board of the Match's Game, and whether you are already out of it, leaving or not. */
+function played(code: string, match: AnyMatch, onLeaveResult: () => void) {
+    if (match.game === 'lowest-unique-number') {
+        const me = match.players.find((player) => player.you);
+
+        return {
+            board: <LowestUniqueNumberMatch code={code} match={match} onLeaveResult={onLeaveResult} />,
+            out: match.board.seats.some((seat) => seat.out && seat.seat === me?.seat),
+        };
+    }
+
+    return { board: <TicTacToeMatch code={code} match={match} onLeaveResult={onLeaveResult} />, out: false };
 }
 
 function InviteLink({ link }: { link: string }) {
@@ -181,12 +164,20 @@ function InviteLink({ link }: { link: string }) {
     return (
         <Field>
             <FieldLabel htmlFor="room-link">Link</FieldLabel>
-            <div className="flex gap-2">
-                <Input ref={input} id="room-link" value={link} readOnly onFocus={(event) => event.target.select()} />
-                <Button variant="outline" size="icon" onClick={copy} aria-label={copied ? 'Copied' : 'Copy link'}>
-                    {copied ? <CheckIcon /> : <CopyIcon />}
-                </Button>
-            </div>
+            <InputGroup>
+                <InputGroupInput
+                    ref={input}
+                    id="room-link"
+                    value={link}
+                    readOnly
+                    onFocus={(event) => event.target.select()}
+                />
+                <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={copy} aria-label={copied ? 'Copied' : 'Copy link'}>
+                        {copied ? <CheckIcon /> : <CopyIcon />}
+                    </InputGroupButton>
+                </InputGroupAddon>
+            </InputGroup>
         </Field>
     );
 }

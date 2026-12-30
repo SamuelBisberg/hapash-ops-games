@@ -84,12 +84,9 @@ func answerJoinRequest(
 	answer func(context.Context, *models.RoomPlayer) error,
 ) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForHost(ctx, room, host, HostAnswers)
 		if err != nil {
 			return err
-		}
-		if asking, ok := host.in(members); !ok || !locked.HostedBy(asking) {
-			return HostAnswers
 		}
 
 		request, err := requestsTo(locked).WhereEq("id", placeID).First(ctx)

@@ -2,8 +2,6 @@
 package roomgames
 
 import (
-	"errors"
-
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -36,12 +34,5 @@ func Update(r *web.Request) *web.Response {
 	if err == nil {
 		err = actions.SwitchGame(r, room, actions.CurrentPlayer(r), game)
 	}
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("game", refusal.Error())
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "game", err)
 }

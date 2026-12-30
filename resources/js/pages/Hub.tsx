@@ -1,6 +1,6 @@
 import { GameCard } from '@/components/game-card';
 import { LiveNow } from '@/components/live-now';
-import { useLiveView } from '@/hooks/use-live-view';
+import { useLiveNowShown } from '@/hooks/use-live-now';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 import type { LiveMatch } from '@/types/live';
@@ -11,7 +11,7 @@ const sections: { id: Game['section']; title: string }[] = [
 ];
 
 export default function Hub({ games, live }: { games: Game[]; live: LiveMatch[] }) {
-    const showLive = useLiveView();
+    const showLive = useLiveNowShown();
 
     return (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">

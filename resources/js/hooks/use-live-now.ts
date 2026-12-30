@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-const storageKey = 'live-view';
+const storageKey = 'live-now';
 
 const listeners = new Set<() => void>();
 let shown: boolean | undefined;
 
 /** Whether this browser shows what is being played on the Hub. It does until the Player switches it off. */
-export function useLiveView() {
+export function useLiveNowShown() {
     return useSyncExternalStore(
         subscribe,
         () => (shown ??= storedChoice()),
@@ -14,7 +14,7 @@ export function useLiveView() {
     );
 }
 
-export function setLiveView(value: boolean) {
+export function setLiveNowShown(value: boolean) {
     shown = value;
 
     try {

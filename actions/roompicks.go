@@ -61,7 +61,7 @@ func longestWaiting(ctx context.Context, room models.Room, members []models.Room
 			if match.EndedAt != nil {
 				ended = *match.EndedAt
 			}
-			if StillSeated(member, match) {
+			if stillSeated(member, match) {
 				since = slices.Insert(since, 0, ended)
 			}
 		}
@@ -76,9 +76,9 @@ func longestWaiting(ctx context.Context, room models.Room, members []models.Room
 	return queue, nil
 }
 
-// StillSeated reports whether the Player of place has a seat at match that is still theirs.
+// stillSeated reports whether the Player of place has a seat at match that is still theirs.
 // One who has come into the Room since it started has none: leaving gave up any they had.
-func StillSeated(place models.RoomPlayer, match models.Match) bool {
+func stillSeated(place models.RoomPlayer, match models.Match) bool {
 	return !place.JoinedAt.After(match.StartedAt) && slices.ContainsFunc(match.Players, playerOf(place).Sat)
 }
 
@@ -86,19 +86,8 @@ func StillSeated(place models.RoomPlayer, match models.Match) bool {
 // than its Game takes. places are the IDs of the places of those picked.
 func PickPlayers(ctx context.Context, room models.Room, player Player, places []int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, members, err := lockForNextMatch(ctx, room, player, HostPicks)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if !locked.HostedBy(me) {
-			return HostPicks
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 

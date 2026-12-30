@@ -1,7 +1,7 @@
-import { router, usePage } from '@inertiajs/react';
 import { CheckIcon, HandshakeIcon, PartyPopperIcon } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 
+import { BackToLobby, ChoiceRefusal, useChoose } from '@/components/match-controls';
 import { TimeLeft } from '@/components/time-left';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -29,25 +29,12 @@ interface Props {
 }
 
 export function LowestUniqueNumberMatch({ code, match, onLeaveResult }: Props) {
-    const { choice: refusal } = usePage().props.errors;
-    const [choosing, setChoosing] = useState(false);
+    const pick = useChoose(code, match.step);
 
     const { board } = match;
     const me = match.players.find((player) => player.you);
     const mine = board.seats.find((seat) => seat.seat === me?.seat);
     const playing = !match.finished && !mine?.out;
-
-    function pick(number: number) {
-        if (choosing) {
-            return;
-        }
-
-        router.post(
-            `/rooms/${code}/choices`,
-            { choice: number, step: match.step },
-            { preserveScroll: true, onStart: () => setChoosing(true), onFinish: () => setChoosing(false) },
-        );
-    }
 
     return (
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -88,13 +75,9 @@ export function LowestUniqueNumberMatch({ code, match, onLeaveResult }: Props) {
                     ))}
                 </ul>
             )}
-            {refusal && !match.finished && (
-                <Alert variant="destructive">
-                    <AlertDescription>{refusal}</AlertDescription>
-                </Alert>
-            )}
+            {!match.finished && <ChoiceRefusal />}
             <Scores match={match} />
-            {match.finished && <Button onClick={onLeaveResult}>Back to Lobby</Button>}
+            {match.finished && <BackToLobby onClick={onLeaveResult} />}
         </div>
     );
 }

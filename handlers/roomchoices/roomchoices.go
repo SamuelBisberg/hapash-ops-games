@@ -40,9 +40,6 @@ func Store(r *web.Request) *web.Response {
 	if refusal, ok := errors.AsType[games.Refusal](err); ok {
 		return web.Invalid("choice", refusal.Error())
 	}
-	if err != nil {
-		return web.Fail(err)
-	}
 
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "choice", err)
 }

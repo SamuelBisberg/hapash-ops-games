@@ -1,15 +1,15 @@
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
-import { setLiveView, useLiveView } from '@/hooks/use-live-view';
+import { setLiveNowShown, useLiveNowShown } from '@/hooks/use-live-now';
 
 /** Hides or shows what is being played, and its results. */
-export function LiveViewSwitch() {
-    const shown = useLiveView();
+export function LiveNowSwitch() {
+    const shown = useLiveNowShown();
 
     return (
         <Field orientation="horizontal" className="w-auto">
-            <Switch id="live-view" checked={shown} onCheckedChange={setLiveView} />
-            <FieldLabel htmlFor="live-view" className="whitespace-nowrap">
+            <Switch id="show-live-now" checked={shown} onCheckedChange={setLiveNowShown} />
+            <FieldLabel htmlFor="show-live-now" className="whitespace-nowrap">
                 Live Now
             </FieldLabel>
         </Field>

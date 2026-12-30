@@ -1,8 +1,6 @@
 package hub
 
 import (
-	"slices"
-
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -55,7 +53,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func liveNow(r *web.Request, player actions.Player) ([]liveMatch, error) {
-	running, err := actions.LiveNow(r)
+	running, err := actions.LiveNow(r, player)
 	if err != nil {
 		return nil, err
 	}
@@ -67,26 +65,15 @@ func liveNow(r *web.Request, player actions.Player) ([]liveMatch, error) {
 			Room:     live.Room.ID,
 			Game:     game.Name,
 			Progress: live.Summary.Progress,
-			Full:     len(live.Members) >= models.RoomCapacity,
+			Full:     live.Full(),
+			Yours:    live.Yours,
 		}
-
-		place, err := actions.PlaceIn(r, live.Room, player)
-		if err != nil {
-			return nil, err
-		}
-		if place.Status == models.RoomMember || place.Status == models.RoomRequested {
-			entry.Yours = place.Status
-		}
-
 		for _, seated := range live.Match.Players {
-			shown := livePlayer{Nickname: seated.Nickname, Leads: slices.Contains(live.Summary.Leaders, seated.Seat)}
-			switch {
-			case live.Summary.RoomWins:
-				shown.Score = new(live.Wins[seated.Seat])
-			case shown.Leads:
-				shown.Score = &live.Summary.Points
-			}
-			entry.Players = append(entry.Players, shown)
+			entry.Players = append(entry.Players, livePlayer{
+				Nickname: seated.Nickname,
+				Score:    live.Score(seated.Seat),
+				Leads:    live.Leads(seated.Seat),
+			})
 		}
 
 		listed = append(listed, entry)

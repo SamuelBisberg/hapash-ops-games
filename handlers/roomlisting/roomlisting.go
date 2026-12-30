@@ -2,8 +2,6 @@
 package roomlisting
 
 import (
-	"errors"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -25,12 +23,5 @@ func set(r *web.Request, listed bool) *web.Response {
 	}
 
 	err = actions.SetListed(r, room, actions.CurrentPlayer(r), listed)
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("listing", refusal.Error())
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "listing", err)
 }

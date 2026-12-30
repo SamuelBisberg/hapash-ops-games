@@ -2,8 +2,6 @@
 package roommatches
 
 import (
-	"errors"
-
 	"go.laravel.com/web"
 
 	"app/actions"
@@ -18,12 +16,5 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	err = actions.StartRoomMatch(r, room, actions.CurrentPlayer(r))
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.Invalid("start", refusal.Error())
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.RedirectRoute("rooms.show", room.Code)
+	return rooms.Answer(room, "start", err)
 }

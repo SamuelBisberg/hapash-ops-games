@@ -29,10 +29,33 @@ type LiveMatch struct {
 	// Wins is how often each seat has won at the Game in the Room, if the Summary
 	// calls for it.
 	Wins map[int]int
+	// Yours is what the Player asking is to the Room, if they are in it or waiting to be.
+	Yours models.RoomPlayerStatus
 }
 
-// LiveNow lists the Matches being played in the Rooms that are shown.
-func LiveNow(ctx context.Context) ([]LiveMatch, error) {
+func (m LiveMatch) Full() bool {
+	return len(m.Members) >= models.RoomCapacity
+}
+
+func (m LiveMatch) Leads(seat int) bool {
+	return slices.Contains(m.Summary.Leaders, seat)
+}
+
+// Score is the seat's wins in the Room for a Game that keeps no score of its own, and
+// otherwise its points if it leads, or nil.
+func (m LiveMatch) Score(seat int) *int {
+	switch {
+	case m.Summary.RoomWins:
+		return new(m.Wins[seat])
+	case m.Leads(seat):
+		return &m.Summary.Points
+	}
+
+	return nil
+}
+
+// LiveNow lists the Matches being played in the Rooms that are shown, to player.
+func LiveNow(ctx context.Context, player Player) ([]LiveMatch, error) {
 	rooms, err := model.Query[models.Room]().
 		WhereNull("closed_at").
 		WhereEq("hidden", false).
@@ -63,6 +86,13 @@ func LiveNow(ctx context.Context) ([]LiveMatch, error) {
 		live, err := liveMatch(ctx, room, *match)
 		if err != nil {
 			return nil, err
+		}
+		place, err := PlaceIn(ctx, room, player)
+		if err != nil {
+			return nil, err
+		}
+		if place.Status == models.RoomMember || place.Status == models.RoomRequested {
+			live.Yours = place.Status
 		}
 		listed = append(listed, live)
 	}
@@ -118,12 +148,9 @@ func roomWins(ctx context.Context, match models.Match) (map[int]int, error) {
 // SetListed has the Host put the Room on the Live Now list, or hide it from it.
 func SetListed(ctx context.Context, room models.Room, host Player, listed bool) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForHost(ctx, room, host, HostLists)
 		if err != nil {
 			return err
-		}
-		if asking, ok := host.in(members); !ok || !locked.HostedBy(asking) {
-			return HostLists
 		}
 
 		if err := model.Update(ctx, &locked, db.Values{"hidden": !listed}); err != nil {

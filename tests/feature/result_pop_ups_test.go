@@ -287,3 +287,22 @@ func TestAGuestDoesNotPlayMemoryMatchUnderANicknameAnAccountHasTakenSince(t *tes
 
 	assertAnnounced(t, gil.NewBrowser(), "A Guest finished Memory Match in 8 moves")
 }
+
+func TestResultsAreAnnouncedInTheOrderTheMatchesEnded(t *testing.T) {
+	gil := tests.New(t)
+	finished := func(nickname string, moves int, ended time.Duration) {
+		match := gil.Create(factories.Match, func(match *models.Match) {
+			match.Status = models.MatchFinished
+			match.EndedAt = new(gil.Now().Add(ended))
+		})
+		gil.Create(factories.MatchPlayer, func(player *models.MatchPlayer) {
+			player.MatchID, player.Nickname, player.Score = match.ID, &nickname, &moves
+		})
+	}
+
+	// The first to start was the last to end.
+	finished("Noa", 9, -time.Minute)
+	finished("Dana", 12, -2*time.Minute)
+
+	assertAnnounced(t, gil, "Dana finished Memory Match in 12 moves", "Noa finished Memory Match in 9 moves")
+}

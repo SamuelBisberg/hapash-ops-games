@@ -123,7 +123,7 @@ None of them requires sockets.
 
 - Between Matches, someone with the code or link joins straight away.
 - While a Match is running, joining creates a Join Request, from the code, the link or the live list. The Host accepts or declines. An accepted Player waits in the Room and plays from the next Match. There are no spectators.
-- The Host sees requests everywhere in the Room, in a Match too, whatever their live switch says. A new Host inherits pending requests.
+- The Host sees requests everywhere in the Room, in a Match too, whatever their Live Now switch says. A new Host inherits pending requests.
 - Members see who joins the next Match.
 
 ### Time limit and penalty
@@ -164,8 +164,8 @@ None of them requires sockets.
 ### Frontend
 
 - Load the shadcn skill before designing or building a screen.
-- Hub layout, top to bottom: the top bar with the room-code field, the live switch and the account controls; Single-player cards; Multiplayer cards; "Live now". One column on a phone.
-- Card for Games, Badge for Player counts and "Coming soon", Switch for the live view, Sonner for pop-ups.
+- Hub layout, top to bottom: the top bar with the room-code field, the Live Now switch and the account controls; Single-player cards; Multiplayer cards; "Live now". One column on a phone.
+- Card for Games, Badge for Player counts and "Coming soon", Switch for showing Live Now, Sonner for pop-ups.
 
 ## Testing Decisions
 

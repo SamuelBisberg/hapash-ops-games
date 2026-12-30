@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	"app/events"
+	"app/handlers/rooms"
 	"app/models"
 	"app/rules"
 	"app/services"
@@ -49,15 +49,11 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	err = actions.AskFromList(r, room, player)
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		if refusal == actions.NicknameInRoom {
-			return web.Invalid("nickname", refusal.Error())
-		}
-
-		return web.Invalid("live", refusal.Error())
+	if errors.Is(err, actions.NicknameInRoom) {
+		return rooms.Refused("nickname", err)
 	}
 	if err != nil {
-		return web.Fail(err)
+		return rooms.Refused("live", err)
 	}
 	if player.UserID == nil {
 		guest.RememberNickname(r, player.Nickname)
@@ -92,12 +88,7 @@ func Show(r *web.Request) *web.Response {
 		}
 		game, _ := services.From(r).Games.Find(room.GameID)
 
-		return inertia.Render("rooms/Waiting", inertia.Props{
-			"channel": events.RoomChannel(room.ID),
-			"room":    room.ID,
-			"game":    game,
-			"request": inertia.Props{"id": place.ID, "nickname": place.Nickname},
-		})
+		return rooms.Waiting(room, game, place, inertia.Props{"room": room.ID})
 	case models.RoomDeclined:
 		return backToTheHub(declined)
 	case models.RoomLapsed:

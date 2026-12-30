@@ -70,19 +70,8 @@ func CheckStart(game games.Game, members, playing []models.RoomPlayer, hostID *i
 // StartRoomMatch begins a Match of the Room's Game, if player is its Host and it can.
 func StartRoomMatch(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, members, err := lockForNextMatch(ctx, room, player, OnlyHost)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if locked.HostID == nil || me.ID != *locked.HostID {
-			return OnlyHost
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 
@@ -168,19 +157,8 @@ func matchRunning(ctx context.Context, room models.Room) (bool, error) {
 // running out costs, if player is its Host. Everyone then has to say they're ready again.
 func ChangeSettings(ctx context.Context, room models.Room, player Player, timeLimit int, penalty games.Penalty) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForNextMatch(ctx, room, player, HostSets)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if !locked.HostedBy(me) {
-			return HostSets
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 		if locked.TimeLimit == timeLimit && locked.Penalty == penalty {
@@ -225,19 +203,8 @@ func RoomGame(ctx context.Context, id games.ID) (games.Game, error) {
 // ready again.
 func SwitchGame(ctx context.Context, room models.Room, player Player, game games.Game) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockOpenRoom(ctx, room)
+		locked, _, err := lockForNextMatch(ctx, room, player, HostSwitches)
 		if err != nil {
-			return err
-		}
-
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if !locked.HostedBy(me) {
-			return HostSwitches
-		}
-		if err := checkNoMatchRunning(ctx, locked); err != nil {
 			return err
 		}
 		if locked.GameID == game.ID {
@@ -312,6 +279,33 @@ func lockOpenRoom(ctx context.Context, room models.Room) (models.Room, []models.
 	}
 
 	members, err := RoomPlayers(ctx, locked)
+
+	return locked, members, err
+}
+
+// lockForHost is lockOpenRoom for what only the Host may do: anyone else gets refusal.
+func lockForHost(ctx context.Context, room models.Room, player Player, refusal Refusal) (models.Room, []models.RoomPlayer, error) {
+	locked, members, err := lockOpenRoom(ctx, room)
+	if err != nil {
+		return models.Room{}, nil, err
+	}
+	if me, ok := player.in(members); !ok || !locked.HostedBy(me) {
+		return locked, members, refusal
+	}
+
+	return locked, members, nil
+}
+
+// lockForNextMatch is lockForHost for what is only done between Matches. Someone who
+// isn't in the Room at all is told that instead.
+func lockForNextMatch(ctx context.Context, room models.Room, player Player, refusal Refusal) (models.Room, []models.RoomPlayer, error) {
+	locked, members, err := lockForHost(ctx, room, player, refusal)
+	if _, in := player.in(members); errors.Is(err, refusal) && !in {
+		err = NotInRoom
+	}
+	if err == nil {
+		err = checkNoMatchRunning(ctx, locked)
+	}
 
 	return locked, members, err
 }
