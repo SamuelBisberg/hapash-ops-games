@@ -44,6 +44,28 @@ func TestDeletingAnAccountTakesItOutOfItsRoomsAndRenamesItThere(t *testing.T) {
 	})
 }
 
+func TestAReadyPlayerWhoDeletesTheirAccountDoesNotPlayTheNextMatch(t *testing.T) {
+	client := tests.New(t)
+	code := createRoom(t, client, "Dana")
+	noa := client.NewBrowser()
+	noa.Post("/register", signup(url.Values{"name": {"Noa"}, "email": {"noa@example.com"}}))
+	joinRoom(noa, code, "").AssertValid()
+	setReady(noa, code).AssertValid()
+
+	deleteAccount(noa, `{"password":"correct-horse"}`).AssertGuest()
+
+	start(client, code).AssertInvalidMessage("start", "Tic-Tac-Toe needs 2 Players.")
+
+	gil := client.NewBrowser()
+	joinRoom(gil, code, "Gil").AssertValid()
+	setReady(gil, code).AssertValid()
+
+	start(client, code).AssertValid()
+
+	client.AssertDatabaseHas("match_players", db.Values{"nickname": "Gil"})
+	client.AssertDatabaseCount("match_players", 2)
+}
+
 func TestNobodyCanTakeTheNicknameOfADeletedPlayer(t *testing.T) {
 	for _, name := range []string{"Deleted Player", "deleted player", "  DELETED PLAYER  "} {
 		t.Run(name, func(t *testing.T) {

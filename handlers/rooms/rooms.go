@@ -2,6 +2,7 @@ package rooms
 
 import (
 	"errors"
+	"slices"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/urls"
@@ -36,6 +37,27 @@ type lobby struct {
 	Game     games.Game    `json:"game"`
 	Capacity int           `json:"capacity"`
 	Players  []lobbyPlayer `json:"players"`
+	// Playing is true while a Match is being played.
+	Playing bool `json:"playing"`
+	// Match is the latest Match, to those who played in it.
+	Match *roomMatch `json:"match"`
+	// StartRefusal tells the Host why they can't start yet, or is nil.
+	StartRefusal *actions.Refusal `json:"start_refusal"`
+}
+
+type roomMatch struct {
+	ID       int64         `json:"id"`
+	Game     games.ID      `json:"game"`
+	Board    any           `json:"board"`
+	Finished bool          `json:"finished"`
+	Players  []matchPlayer `json:"players"`
+}
+
+type matchPlayer struct {
+	Seat     int            `json:"seat"`
+	Nickname *string        `json:"nickname"`
+	You      bool           `json:"you"`
+	Outcome  *games.Outcome `json:"outcome"`
 }
 
 type lobbyPlayer struct {
@@ -43,6 +65,9 @@ type lobbyPlayer struct {
 	Nickname string `json:"nickname"`
 	Host     bool   `json:"host"`
 	You      bool   `json:"you"`
+	Ready    bool   `json:"ready"`
+	// Plays is false for those who sit the next Match out, as the Game takes no more.
+	Plays bool `json:"plays"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -78,11 +103,8 @@ func Show(r *web.Request) *web.Response {
 	if err == nil && !member {
 		err = actions.CheckRoomHasSpace(r, room)
 	}
-	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
-		return web.RedirectRoute("home").WithError("code", refusal.Error())
-	}
 	if err != nil {
-		return web.Fail(err)
+		return TurnedAway(err)
 	}
 
 	game, _ := services.From(r).Games.Find(room.GameID)
@@ -99,6 +121,45 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("rooms/Show", inertia.Props{"room": view})
 }
 
+// matchOf is a Match as player sees it, or nil if they didn't play in it.
+func matchOf(r *web.Request, match models.Match, player actions.Player) (*roomMatch, error) {
+	mine := slices.IndexFunc(match.Players, player.Sat)
+	if mine < 0 {
+		return nil, nil
+	}
+
+	board, err := actions.MatchView(r, match, match.Players[mine].Seat)
+	if err != nil {
+		return nil, err
+	}
+
+	shown := &roomMatch{
+		ID:       match.ID,
+		Game:     match.GameID,
+		Board:    board,
+		Finished: match.Status == models.MatchFinished,
+	}
+	for i, seated := range match.Players {
+		shown.Players = append(shown.Players, matchPlayer{
+			Seat:     seated.Seat,
+			Nickname: seated.Nickname,
+			You:      i == mine,
+			Outcome:  seated.Outcome,
+		})
+	}
+
+	return shown, nil
+}
+
+// TurnedAway sends a Player who can't get into a Room back to the Hub, saying why.
+func TurnedAway(err error) *web.Response {
+	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
+		return web.RedirectRoute("home").WithError("code", refusal.Error())
+	}
+
+	return web.Fail(err)
+}
+
 func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.Player) (lobby, error) {
 	link, err := urls.Route(r, "rooms.show", room.Code)
 	if err != nil {
@@ -111,13 +172,35 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 	}
 
 	view := lobby{Code: room.Code, Link: link, Game: game, Capacity: models.RoomCapacity}
-	for _, member := range members {
+	playing := len(actions.Playing(game, members))
+	for i, member := range members {
 		view.Players = append(view.Players, lobbyPlayer{
 			ID:       member.ID,
 			Nickname: member.Nickname,
 			Host:     room.HostedBy(member),
 			You:      player.Is(member),
+			Ready:    member.Ready,
+			Plays:    i < playing,
 		})
+	}
+
+	match, err := actions.RoomMatch(r, room)
+	if err != nil {
+		return lobby{}, err
+	}
+	view.Playing = match != nil && match.Status == models.MatchPlaying
+	if match != nil {
+		view.Match, err = matchOf(r, *match, player)
+		if err != nil {
+			return lobby{}, err
+		}
+	}
+
+	me := slices.IndexFunc(members, player.Is)
+	if !view.Playing && me >= 0 && room.HostID != nil && members[me].ID == *room.HostID {
+		if refusal, ok := errors.AsType[actions.Refusal](actions.CheckStart(game, members, room.HostID)); ok {
+			view.StartRefusal = &refusal
+		}
 	}
 
 	return view, nil

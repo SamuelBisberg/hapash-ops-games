@@ -2,8 +2,6 @@ package actions
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -41,7 +39,7 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 			return model.Update(ctx, room, db.Values{"closed_at": now})
 		}
 
-		silent := members(*room).Where("last_seen_at", "<=", now.Add(-goneAfter))
+		silent := membersOf(*room).Where("last_seen_at", "<=", now.Add(-goneAfter))
 
 		return takeOut(ctx, room, silent, models.RoomLeft)
 	})
@@ -89,20 +87,15 @@ func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 }
 
 // RemoveFromRoom has the Host put the Player whose place has this ID out of the Room,
-// for good. It returns [NotTheHost] to anyone else.
+// for good. It returns [HostRemoves] to anyone else.
 func RemoveFromRoom(ctx context.Context, room models.Room, host Player, placeID int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, err := lockRoom(ctx, room.ID)
+		locked, members, err := lockOpenRoom(ctx, room)
 		if err != nil {
 			return err
 		}
-
-		asking, err := placeOf(locked, host).WhereEq("status", models.RoomMember).First(ctx)
-		if errors.Is(err, sql.ErrNoRows) || err == nil && !locked.HostedBy(asking) {
-			return NotTheHost
-		}
-		if err != nil {
-			return err
+		if asking, ok := host.in(members); !ok || !locked.HostedBy(asking) {
+			return HostRemoves
 		}
 
 		place := model.Query[models.RoomPlayer]().WhereEq("room_id", locked.ID).WhereEq("id", placeID)

@@ -87,7 +87,7 @@ func turnedAway(err error) *web.Response {
 	switch {
 	case !ok:
 		return web.Fail(err)
-	case refusal == actions.NotTheHost:
+	case refusal == actions.HostRemoves:
 		return web.Abort(http.StatusForbidden)
 	case refusal == actions.NicknameInRoom:
 		return web.Invalid("nickname", refusal.Error())

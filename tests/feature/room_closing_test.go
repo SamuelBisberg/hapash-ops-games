@@ -45,15 +45,45 @@ func TestARoomEveryoneHasAbandonedClosesAfterAnHour(t *testing.T) {
 }
 
 func TestWhatAPlayerDoesKeepsTheRoomOpen(t *testing.T) {
-	for name, act := range map[string]func(t *testing.T, host, noa *laraveltest.Client, code string){
-		"a Player joins": func(t *testing.T, host, noa *laraveltest.Client, code string) {
-			joinRoom(host.NewBrowser(), code, "Gil")
+	type room = func(t *testing.T, host, noa *laraveltest.Client, code string)
+
+	for name, attempt := range map[string]struct{ before, act room }{
+		"a Player joins": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+			joinRoom(host.NewBrowser(), code, "Gil").AssertValid()
+		}},
+		"a Player leaves": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+			leave(t, noa, code, "Noa").AssertValid()
+		}},
+		"the Host removes a Player": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+			host.Delete(playerPath(t, host, code, "Noa")).AssertValid()
+		}},
+		"a Player gets ready": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+			setReady(noa, code).AssertValid()
+		}},
+		"a Player is no longer ready": {
+			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { setReady(noa, code) },
+			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+				unsetReady(noa, code).AssertValid()
+			},
 		},
-		"a Player leaves": func(t *testing.T, host, noa *laraveltest.Client, code string) {
-			leave(t, noa, code, "Noa")
+		"the Host starts a Match": {
+			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { setReady(noa, code) },
+			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+				start(host, code).AssertValid()
+			},
 		},
-		"the Host removes a Player": func(t *testing.T, host, noa *laraveltest.Client, code string) {
-			host.Delete(playerPath(t, host, code, "Noa"))
+		"a Player makes a choice": {
+			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { newMatch(t, host, noa, code) },
+			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
+				player := noa
+				match := matchIn(host, code)
+				for _, seated := range match.Players {
+					if seated.You && seated.Seat == *match.Board.Turn {
+						player = host
+					}
+				}
+				take(player, code, 4).AssertValid()
+			},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -61,9 +91,12 @@ func TestWhatAPlayerDoesKeepsTheRoomOpen(t *testing.T) {
 			code := createRoom(t, client, "Dana")
 			noa := client.NewBrowser()
 			joinRoom(noa, code, "Noa")
+			if attempt.before != nil {
+				attempt.before(t, client, noa, code)
+			}
 
 			checkInFor(client, 50, code, client, noa)
-			act(t, client, noa, code)
+			attempt.act(t, client, noa, code)
 			checkInFor(client, 59, code, client)
 
 			client.Get("/rooms/" + code).AssertInertia("rooms/Show")

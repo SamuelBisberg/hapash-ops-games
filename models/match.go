@@ -19,7 +19,9 @@ const (
 
 // Match is one play of a Game from start to result.
 type Match struct {
-	ID     int64    `json:"id"`
+	ID int64 `json:"id"`
+	// RoomID is nil for a Single-player Match.
+	RoomID *int64   `json:"room_id"`
 	GameID games.ID `json:"game_id"`
 	// State holds what Players may not see, so it never goes to a browser.
 	State     db.JSON[jsontext.Value] `json:"-"`

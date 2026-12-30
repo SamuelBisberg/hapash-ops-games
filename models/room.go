@@ -44,6 +44,7 @@ type RoomPlayer struct {
 	GuestKey *string          `json:"-"`
 	Nickname string           `json:"nickname"`
 	Status   RoomPlayerStatus `json:"status"`
+	Ready    bool             `json:"ready"`
 	JoinedAt time.Time        `json:"joined_at"`
 	// LastSeenAt is when their browser last checked in.
 	LastSeenAt time.Time `json:"last_seen_at"`
