@@ -13,6 +13,9 @@ import (
 	"go.laravel.com/model"
 )
 
+// DeletedPlayer is the Nickname left on the records of a deleted Account. Nobody can take it.
+const DeletedPlayer = "Deleted Player"
+
 type User struct {
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`

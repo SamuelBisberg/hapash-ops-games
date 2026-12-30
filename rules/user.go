@@ -2,6 +2,7 @@
 package rules
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -19,11 +20,20 @@ const (
 	emailTaken    = "This email is already in use."
 )
 
+// Case is ignored, as it is everywhere a Nickname is compared.
+var notDeletedPlayer = rule.Func(func(_ context.Context, field validation.Field) error {
+	if !strings.EqualFold(field.String(), models.DeletedPlayer) {
+		return nil
+	}
+
+	return &validation.Failure{Message: nicknameTaken}
+})
+
 // Nickname lets owner keep their own Nickname; pass nil when there is no Account yet.
 func Nickname(name *string, owner *models.User) rule.FieldRules {
 	unique := model.Unique[models.User]("name").IgnoreCase().Ignore(owner).Message(nicknameTaken)
 
-	return rule.Field(name, rule.Required, rule.Min(2), rule.Max(24), unique).Label("Nickname")
+	return rule.Field(name, rule.Required, rule.Min(2), rule.Max(24), notDeletedPlayer, unique).Label("Nickname")
 }
 
 // Email lets owner keep their own email; pass nil when there is no Account yet.
