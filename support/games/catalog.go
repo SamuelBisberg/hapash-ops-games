@@ -32,6 +32,8 @@ type Game struct {
 	RequiresSockets bool `json:"-"`
 	// Playable is false for a Game that is announced but can't be opened yet.
 	Playable bool `json:"playable"`
+	// DefaultPenalty is what a new Room charges for running out of time.
+	DefaultPenalty Penalty `json:"-"`
 	// Rules is nil for a Game whose rules aren't written yet.
 	Rules Rules `json:"-"`
 }
@@ -43,8 +45,8 @@ type Catalog []Game
 var All = Catalog{
 	{ID: MemoryMatch, Name: "Memory Match", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true, Rules: MemoryMatchRules{}},
 	{ID: CodeBreaker, Name: "Code Breaker", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1},
-	{ID: TicTacToe, Name: "Tic-Tac-Toe", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true, Rules: TicTacToeRules{}},
-	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true},
+	{ID: TicTacToe, Name: "Tic-Tac-Toe", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true, DefaultPenalty: LosePenalty, Rules: TicTacToeRules{}},
+	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true, DefaultPenalty: NoPenalty},
 	{ID: Chess, Name: "Chess", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2},
 }
 

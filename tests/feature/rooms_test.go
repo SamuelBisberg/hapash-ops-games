@@ -15,11 +15,13 @@ import (
 	"app/tests"
 )
 
-// createRoom has a Guest create a Tic-Tac-Toe Room and returns its code.
+// createRoom has a Guest create a Tic-Tac-Toe Room and returns its code. It stops the
+// clock, so that Players who follow are ordered as they join: a test moves it on with
+// Travel. A machine's own clock can step back between two of them.
 func createRoom(t *testing.T, host *laraveltest.Client, nickname string) string {
 	t.Helper()
 
-	return host.Post("/rooms", url.Values{"game": {"tic-tac-toe"}, "nickname": {nickname}}).
+	return host.Freeze().Post("/rooms", url.Values{"game": {"tic-tac-toe"}, "nickname": {nickname}}).
 		AssertValid().
 		AssertInertia("rooms/Show").
 		Prop[string]("room.code")

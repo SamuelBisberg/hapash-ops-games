@@ -100,6 +100,79 @@ func TestTicTacToeIsLostByTheSeatThatIsRemoved(t *testing.T) {
 	}
 }
 
+func TestATicTacToeSeatThatRunsOutOfTimeLosesWithThePenalty(t *testing.T) {
+	state := games.TicTacToeRules{}.Begin([]int{0, 1})
+	mark(t, state, []int{0, 1}, 0)
+
+	state.Expire(games.LosePenalty)
+
+	want := []games.Result{{Seat: 0, Score: 1, Outcome: games.Won}, {Seat: 1, Outcome: games.Lost}}
+	if got := state.Results(); !reflect.DeepEqual(got, want) {
+		t.Errorf("results = %+v, want %+v", got, want)
+	}
+}
+
+// turnOf is the seat to choose next.
+func turnOf(t *testing.T, state games.State) int {
+	t.Helper()
+
+	turn := state.View(0).(games.TicTacToeView).Turn
+	if turn == nil {
+		t.Fatal("want a Match still being played")
+	}
+
+	return *turn
+}
+
+func TestTheTicTacToeTurnPassesWithoutAPenalty(t *testing.T) {
+	state := games.TicTacToeRules{}.Begin([]int{0, 1})
+	ended := state.Step()
+
+	state.Expire(games.NoPenalty)
+
+	if got := turnOf(t, state); got != 1 {
+		t.Errorf("want seat 1 to choose, got %d", got)
+	}
+	if state.Step() == ended {
+		t.Error("want a new Turn")
+	}
+}
+
+func TestThreeTicTacToeTurnsInARowWithoutAChoiceAreADraw(t *testing.T) {
+	state := games.TicTacToeRules{}.Begin([]int{0, 1})
+
+	state.Expire(games.NoPenalty)
+	state.Expire(games.NoPenalty)
+	// A choice starts the count again.
+	mark(t, state, []int{0, 1}, 4)
+	state.Expire(games.NoPenalty)
+	state.Expire(games.NoPenalty)
+	if got := state.Results(); got != nil {
+		t.Fatalf("want no results yet, got %+v", got)
+	}
+	state.Expire(games.NoPenalty)
+
+	want := []games.Result{{Seat: 0, Outcome: games.Draw}, {Seat: 1, Outcome: games.Draw}}
+	if got := state.Results(); !reflect.DeepEqual(got, want) {
+		t.Errorf("results = %+v, want %+v", got, want)
+	}
+}
+
+func TestATimeLimitChangesNothingAfterATicTacToeMatch(t *testing.T) {
+	state := games.TicTacToeRules{}.Begin([]int{0, 1})
+	mark(t, state, []int{0, 1}, 0, 3, 1, 4, 2)
+	before, ended := state.Results(), state.Step()
+
+	state.Expire(games.LosePenalty)
+
+	if got := state.Results(); !reflect.DeepEqual(got, before) {
+		t.Errorf("results = %+v, want %+v", got, before)
+	}
+	if state.Step() != ended {
+		t.Error("want no new Turn")
+	}
+}
+
 func TestAStoredTicTacToeMatchReadsBackAsItWas(t *testing.T) {
 	state := games.TicTacToeRules{}.Begin([]int{0, 1})
 	mark(t, state, []int{0, 1}, 4, 0, 8)

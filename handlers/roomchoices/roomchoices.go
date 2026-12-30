@@ -17,6 +17,8 @@ type NewChoice struct {
 	// Choice is one number, whose meaning is up to the Game. It is a pointer, to tell
 	// zero from none.
 	Choice *int `json:"choice"`
+	// Step is the Turn or Round the choice was made in. One that is over refuses it.
+	Step *int `json:"step"`
 }
 
 func (f *NewChoice) Rules() validation.Rules {
@@ -34,7 +36,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = actions.ChooseInRoom(r, room, actions.CurrentPlayer(r), *form.Choice)
+	err = actions.ChooseInRoom(r, room, actions.CurrentPlayer(r), *form.Choice, form.Step)
 	if refusal, ok := errors.AsType[games.Refusal](err); ok {
 		return web.Invalid("choice", refusal.Error())
 	}

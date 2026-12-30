@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { ListingSwitch } from '@/components/listing-switch';
+import { MatchSettings } from '@/components/match-settings';
 import { NextMatch } from '@/components/next-match';
 import { Newcomers } from '@/components/newcomers';
 import { RemovePlayerButton } from '@/components/remove-player-button';
@@ -17,7 +18,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
-import type { RoomMatch } from '@/types/rooms';
+import type { Penalty, RoomMatch } from '@/types/rooms';
 
 interface Room {
     code: string;
@@ -34,6 +35,9 @@ interface Room {
         /** True for those who aren't in the Match being played. */
         waits: boolean;
     }[];
+    /** The seconds each Turn or Round gets, and what running out of them costs. */
+    time_limit: number;
+    penalty: Penalty;
     /** The Join Requests, which only the Host is sent. */
     requests: { id: number; nickname: string }[];
     /** True while a Match is being played. */
@@ -63,6 +67,12 @@ export default function Show({ room }: { room: Room }) {
                 <TicTacToeMatch code={room.code} match={match} onLeaveResult={() => setSeen(match.id)} />
                 <Newcomers players={room.players} />
                 <JoinRequests code={room.code} requests={room.requests} className="mx-auto w-full max-w-xs" />
+                {me && !match.finished && (
+                    <div className="flex flex-col items-center gap-1">
+                        <LeaveRoomButton code={room.code} playerId={me.id} />
+                        <p className="text-sm text-muted-foreground">Leaving now loses the Match.</p>
+                    </div>
+                )}
             </>
         );
     }
@@ -112,6 +122,12 @@ export default function Show({ room }: { room: Room }) {
                     </ul>
                 </CardContent>
             </Card>
+            <MatchSettings
+                code={room.code}
+                timeLimit={room.time_limit}
+                penalty={room.penalty}
+                editable={Boolean(me?.host) && !room.playing}
+            />
             {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
             {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
         </div>

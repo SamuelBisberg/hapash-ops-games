@@ -1,5 +1,20 @@
 package games
 
+// Penalty is what running out of time costs a Player.
+type Penalty string
+
+const (
+	// LosePenalty puts the Player out of the Match.
+	LosePenalty Penalty = "lose"
+	// NoPenalty costs the Player only the choice they didn't make.
+	NoPenalty Penalty = "none"
+)
+
+// TimeLimits are the seconds a Host may give each Turn or Round.
+var TimeLimits = []int{15, 30, 60}
+
+const DefaultTimeLimit = 30
+
 // Rules are how one Game is played. They know nothing of requests, the database or screens.
 type Rules interface {
 	// Begin starts a Match between the seats.
@@ -13,9 +28,13 @@ type Rules interface {
 type State interface {
 	// Choose applies a seat's choice, or returns a [Refusal] and changes nothing.
 	Choose(seat, choice int) error
-	// Expire applies a time limit that has run out.
-	Expire()
-	// Remove takes a seat out of the Match.
+	// Expire ends the Turn or Round whose time has run out, charging the penalty to
+	// whoever didn't choose. It does nothing once the Match is over.
+	Expire(penalty Penalty)
+	// Step counts the Turns or Rounds that have ended, so that each new one can be given
+	// the full time limit.
+	Step() int
+	// Remove takes a seat out of the Match. It does nothing to a seat that is out already.
 	Remove(seat int)
 	// View is what the seat may see.
 	View(seat int) any

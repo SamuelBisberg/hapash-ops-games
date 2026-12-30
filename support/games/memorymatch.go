@@ -94,7 +94,10 @@ func (s *memoryState) Choose(seat, choice int) error {
 }
 
 // Expire does nothing, as a Single-player Game has no time limit.
-func (s *memoryState) Expire() {}
+func (s *memoryState) Expire(Penalty) {}
+
+// Step is always 0, as a Single-player Game has no Turns or Rounds.
+func (s *memoryState) Step() int { return 0 }
 
 func (s *memoryState) Remove(seat int) {
 	if seat == s.Seat && s.Results() == nil {

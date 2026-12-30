@@ -81,13 +81,17 @@ type shownMatch struct {
 		Turn    *int    `json:"turn"`
 		Line    []int   `json:"line"`
 	} `json:"board"`
-	Finished bool `json:"finished"`
-	Players  []struct {
-		Seat     int     `json:"seat"`
-		Nickname string  `json:"nickname"`
-		You      bool    `json:"you"`
-		Outcome  *string `json:"outcome"`
-	} `json:"players"`
+	Finished    bool          `json:"finished"`
+	Step        int           `json:"step"`
+	SecondsLeft *float64      `json:"seconds_left"`
+	Players     []shownPlayer `json:"players"`
+}
+
+type shownPlayer struct {
+	Seat     int     `json:"seat"`
+	Nickname string  `json:"nickname"`
+	You      bool    `json:"you"`
+	Outcome  *string `json:"outcome"`
 }
 
 // matchIn is the Match the Room shows this Player, or nil.

@@ -225,6 +225,28 @@ func TestAMatchInARoomThatHasSatIdleForAnHourIsNotListed(t *testing.T) {
 	assertNothingLive(t, gil)
 }
 
+// Nothing runs on a timer, so it is the list that finds these out.
+func TestAMatchThatIsOverByNowIsNotListed(t *testing.T) {
+	for name, pass := range map[string]func(dana, noa, gil *laraveltest.Client, code string){
+		"its Turn ran out": func(dana, noa, gil *laraveltest.Client, code string) {
+			gil.Travel(30 * time.Second)
+		},
+		"everyone went silent": func(dana, noa, gil *laraveltest.Client, code string) {
+			gil.Travel(3 * time.Minute)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dana, noa, gil, code := liveRoom(t)
+			path := liveRequestPath(t, dana, code)
+
+			pass(dana, noa, gil, code)
+
+			assertNothingLive(t, gil)
+			assertNotAsked(askToJoin(gil, path, "Gil"), gil, noMatchToAsk)
+		})
+	}
+}
+
 // setListed sends what the Host's switch in the Lobby does.
 func setListed(player *laraveltest.Client, code string, listed bool) *webtest.Response {
 	from := player.From("/rooms/" + code)
