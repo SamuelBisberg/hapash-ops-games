@@ -11,6 +11,8 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/hub"
+	"app/handlers/passwordresetlinks"
+	"app/handlers/passwordresets"
 	"app/handlers/profiles"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
@@ -24,6 +26,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/register", registrations.Store)
 		route.Get("/login", sessions.Create).Name("login").WithHead(head.Head{Title: "Log in"})
 		route.Post("/login", sessions.Store)
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request").WithHead(head.Head{Title: "Forgot password"})
+		route.Post("/forgot-password", passwordresetlinks.Store)
+		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset").WithHead(head.Head{Title: "Reset password"})
+		route.Post("/reset-password", passwordresets.Store)
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {

@@ -1,5 +1,6 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import { StatusAlert } from '@/components/status-alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -17,6 +18,7 @@ export function LoginForm() {
                         <h1 className="text-2xl font-bold">Welcome back</h1>
                         <p className="text-sm text-balance text-muted-foreground">Log in to your {name} account</p>
                     </div>
+                    <StatusAlert />
                     <Field data-invalid={!!errors.email}>
                         <FieldLabel htmlFor="email">Email</FieldLabel>
                         <Input
@@ -32,7 +34,15 @@ export function LoginForm() {
                         <FieldError>{errors.email}</FieldError>
                     </Field>
                     <Field data-invalid={!!errors.password}>
-                        <FieldLabel htmlFor="password">Password</FieldLabel>
+                        <div className="flex items-center">
+                            <FieldLabel htmlFor="password">Password</FieldLabel>
+                            <Link
+                                href="/forgot-password"
+                                className="ml-auto text-sm underline-offset-2 hover:underline"
+                            >
+                                Forgot your password?
+                            </Link>
+                        </div>
                         <Input
                             id="password"
                             name="password"
