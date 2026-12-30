@@ -10,6 +10,7 @@ import (
 
 	"app/models"
 	"app/rules"
+	"app/support/signin"
 )
 
 type NewAccount struct {
@@ -26,8 +27,8 @@ func (f *NewAccount) Rules() validation.Rules {
 	)
 }
 
-func Create(*web.Request) *web.Response {
-	return inertia.Render("auth/Signup")
+func Create(r *web.Request) *web.Response {
+	return inertia.Render("auth/Signup", inertia.Props{"providers": signin.Providers(r)})
 }
 
 func Store(r *web.Request) *web.Response {
@@ -41,7 +42,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user := models.User{Name: form.Name, Email: form.Email, Password: password}
+	user := models.User{Name: form.Name, Email: form.Email, Password: &password}
 	if err := model.Create(r, &user); err != nil {
 		return rules.FailedUserWrite(err)
 	}

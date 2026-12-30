@@ -1,11 +1,13 @@
 import { Form, Link } from '@inertiajs/react';
 
+import { SocialButtons } from '@/components/social-buttons';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import type { SocialProvider } from '@/types/inertia';
 
-export function SignupForm() {
+export function SignupForm({ providers }: { providers: SocialProvider[] }) {
     return (
         <Form
             action="/register"
@@ -81,6 +83,7 @@ export function SignupForm() {
                             Create Account
                         </Button>
                     </Field>
+                    <SocialButtons providers={providers} />
                     <FieldDescription className="text-center">
                         Already have an account? <Link href="/login">Log in</Link>
                     </FieldDescription>

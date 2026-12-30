@@ -1,13 +1,17 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
+import { SocialButtons } from '@/components/social-buttons';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import type { SocialProvider } from '@/types/inertia';
 
-export function LoginForm() {
-    const { name } = usePage().props.brand;
+export function LoginForm({ providers }: { providers: SocialProvider[] }) {
+    const { props, flash } = usePage();
+    const { name } = props.brand;
 
     return (
         <Form action="/login" method="post" disableWhileProcessing resetOnError={['password']}>
@@ -17,6 +21,11 @@ export function LoginForm() {
                         <h1 className="text-2xl font-bold">Welcome back</h1>
                         <p className="text-sm text-balance text-muted-foreground">Log in to your {name} account</p>
                     </div>
+                    {typeof flash.status === 'string' && (
+                        <Alert>
+                            <AlertDescription>{flash.status}</AlertDescription>
+                        </Alert>
+                    )}
                     <Field data-invalid={!!errors.email}>
                         <FieldLabel htmlFor="email">Email</FieldLabel>
                         <Input
@@ -55,6 +64,7 @@ export function LoginForm() {
                             Log in
                         </Button>
                     </Field>
+                    <SocialButtons providers={providers} />
                     <FieldDescription className="text-center">
                         Don&apos;t have an account? <Link href="/register">Sign up</Link>
                     </FieldDescription>
