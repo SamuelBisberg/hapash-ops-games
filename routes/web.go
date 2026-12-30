@@ -11,6 +11,8 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/hub"
+	"app/handlers/memoryflips"
+	"app/handlers/memorymatches"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
 	"app/handlers/passwords"
@@ -23,6 +25,10 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", hub.Show).Name("home")
+
+	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
+	route.Post("/memory-match", memorymatches.Store)
+	route.Post("/memory-match/flips", memoryflips.Store)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/register", registrations.Create).Name("register").WithHead(head.Head{Title: "Sign up"})

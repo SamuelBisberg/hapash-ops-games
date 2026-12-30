@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/rules"
 )
@@ -50,7 +51,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := models.AsLoaded(user).Delete(r); err != nil {
+	if err := actions.DeleteAccount(r, user); err != nil {
 		return web.Fail(err)
 	}
 

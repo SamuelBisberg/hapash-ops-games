@@ -1,0 +1,49 @@
+package models
+
+import (
+	"encoding/json/jsontext"
+	"time"
+
+	"go.laravel.com/db"
+
+	"app/support/games"
+)
+
+type MatchStatus string
+
+const (
+	MatchPlaying   MatchStatus = "playing"
+	MatchFinished  MatchStatus = "finished"
+	MatchAbandoned MatchStatus = "abandoned"
+)
+
+// Match is one play of a Game from start to result.
+type Match struct {
+	ID     int64    `json:"id"`
+	GameID games.ID `json:"game_id"`
+	// State holds what Players may not see, so it never goes to a browser.
+	State     db.JSON[jsontext.Value] `json:"-"`
+	Status    MatchStatus             `json:"status"`
+	StartedAt time.Time               `json:"started_at"`
+	EndedAt   *time.Time              `json:"ended_at"`
+	CreatedAt time.Time               `json:"created_at"`
+	UpdatedAt time.Time               `json:"updated_at"`
+
+	Players []MatchPlayer `json:"players,omitzero" model:"has_many"`
+}
+
+// MatchPlayer is a Player's place in a Match. A Player is recognised by their Account,
+// or else by the key in their session, so only one of UserID and GuestKey is set.
+type MatchPlayer struct {
+	ID       int64   `json:"id"`
+	MatchID  int64   `json:"match_id"`
+	UserID   *int64  `json:"user_id"`
+	GuestKey *string `json:"-"`
+	// Nickname is the one they had at the time, or nil for a Guest without one.
+	Nickname  *string        `json:"nickname"`
+	Seat      int            `json:"seat"`
+	Score     *int           `json:"score"`
+	Outcome   *games.Outcome `json:"outcome"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+}

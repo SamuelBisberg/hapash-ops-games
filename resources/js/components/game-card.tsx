@@ -1,5 +1,16 @@
+import { Link } from '@inertiajs/react';
+
 import { Badge } from '@/components/ui/badge';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import type { Game } from '@/types/games';
 
 export function GameCard({ game }: { game: Game }) {
@@ -17,6 +28,13 @@ export function GameCard({ game }: { game: Game }) {
             <CardContent className="mt-auto">
                 <Badge variant="secondary">{playerCount(game)}</Badge>
             </CardContent>
+            {game.playable && game.section === 'single-player' && (
+                <CardFooter>
+                    <Button asChild>
+                        <Link href={`/${game.id}`}>Play</Link>
+                    </Button>
+                </CardFooter>
+            )}
         </Card>
     );
 }
