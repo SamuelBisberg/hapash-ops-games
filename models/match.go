@@ -26,6 +26,9 @@ type Match struct {
 	// State holds what Players may not see, so it never goes to a browser.
 	State  db.JSON[jsontext.Value] `json:"-"`
 	Status MatchStatus             `json:"status"`
+	// Hidden keeps the result from being announced, as the Room was hidden when the Match
+	// ended, or has been since.
+	Hidden bool `json:"hidden"`
 	// TimeLimit is in seconds. It, Penalty and Deadline are nil for a Single-player Match,
 	// and Deadline once the Match is over.
 	TimeLimit *int           `json:"time_limit"`

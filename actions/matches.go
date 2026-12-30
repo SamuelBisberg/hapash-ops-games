@@ -187,6 +187,11 @@ func saveState(ctx context.Context, match *models.Match, state games.State) erro
 		changes["status"] = models.MatchFinished
 		changes["deadline"] = nil
 		changes["ended_at"] = date.Now(ctx)
+		hidden, err := inHiddenRoom(ctx, *match)
+		if err != nil {
+			return err
+		}
+		changes["hidden"] = hidden
 	}
 	if err := model.Update(ctx, match, changes); err != nil {
 		return err
@@ -203,4 +208,12 @@ func saveState(ctx context.Context, match *models.Match, state games.State) erro
 	}
 
 	return nil
+}
+
+func inHiddenRoom(ctx context.Context, match models.Match) (bool, error) {
+	if match.RoomID == nil {
+		return false, nil
+	}
+
+	return model.Query[models.Room]().WhereEq("id", *match.RoomID).WhereEq("hidden", true).Exists(ctx)
 }
