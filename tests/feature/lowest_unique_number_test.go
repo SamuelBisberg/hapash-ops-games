@@ -1,9 +1,7 @@
 package feature_test
 
 import (
-	"maps"
 	"net/url"
-	"slices"
 	"testing"
 	"time"
 
@@ -139,10 +137,7 @@ func TestAPickIsHiddenFromTheOthersUntilTheRoundEnds(t *testing.T) {
 			t.Errorf("want no sign of the pick, got %+v", board)
 		}
 		for _, seat := range board["seats"].([]any) {
-			keys := slices.Sorted(maps.Keys(seat.(map[string]any)))
-			if want := []string{"out", "picked", "score", "seat"}; !slices.Equal(keys, want) {
-				t.Errorf("want only %q of a seat, got %q", want, keys)
-			}
+			assertKeys(t, seat.(map[string]any), "out", "picked", "score", "seat")
 		}
 	}
 
@@ -235,4 +230,34 @@ func TestAPlayerWhoLeavesLosesAndTheRestPlayOn(t *testing.T) {
 	}
 	dana.AssertDatabaseHas("match_players", db.Values{"nickname": "Noa", "outcome": "lost"})
 	dana.AssertDatabaseHas("match_players", db.Values{"nickname": "Gil", "outcome": "lost"})
+}
+
+func TestTheLiveListShowsTheRoundAndTheLeader(t *testing.T) {
+	players, code := lowestUniqueRoom(t)
+	startLowestUnique(players, code)
+	onlooker := players[0].NewBrowser()
+	if got := onlyLive(t, onlooker).Progress; got != "Round 1 of 5" {
+		t.Errorf("want the first Round, got %q", got)
+	}
+	assertScores(t, onlooker, "Dana", "Gil", "Noa")
+
+	pickAll(players, code, 5, 2, 9)
+	// A pick in the open Round changes nothing that the list shows.
+	pickAll(players, code, 1)
+
+	listed := onlyLive(t, onlooker)
+	if listed.Game != "Lowest Unique Number" || listed.Progress != "Round 2 of 5" {
+		t.Errorf("unexpected entry %+v", listed)
+	}
+	assertScores(t, onlooker, "Dana", "Gil", "Noa 1")
+	for _, player := range listed.Players {
+		if player.Leads != (player.Nickname == "Noa") {
+			t.Errorf("want only Noa marked as leading, got %+v", listed.Players)
+		}
+	}
+
+	// Dana takes a point too, so the lead is shared.
+	pickAll(players, code, 0, 3, 3)
+
+	assertScores(t, onlooker, "Dana 1", "Gil", "Noa 1")
 }

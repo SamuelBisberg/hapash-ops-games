@@ -208,7 +208,8 @@ function Scores({ match: { board, players, finished } }: { match: RoomMatch<Lowe
 }
 
 function Result({ match: { board, players } }: { match: RoomMatch<LowestUniqueNumberBoard> }) {
-    const winners = players.filter((player) => player.outcome === 'won');
+    // You are named first.
+    const winners = players.filter((player) => player.outcome === 'won').sort((a, b) => Number(b.you) - Number(a.you));
     const stillIn = board.seats.filter((seat) => !seat.out).length;
 
     if (winners.length === 0) {

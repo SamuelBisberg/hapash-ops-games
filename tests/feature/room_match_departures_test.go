@@ -32,12 +32,12 @@ func (openRules) Load(stored []byte) (games.State, error) {
 	return &state, json.Unmarshal(stored, &state)
 }
 
-func (s *openState) Choose(int, int) error { s.Chosen++; return nil }
-func (s *openState) Expire(games.Penalty)  {}
-func (s *openState) Step() int             { return 0 }
-func (s *openState) Remove(int)            {}
-func (s *openState) View(int) any          { return s }
-func (s *openState) Summary() any          { return s }
+func (s *openState) Choose(int, int) error  { s.Chosen++; return nil }
+func (s *openState) Expire(games.Penalty)   {}
+func (s *openState) Step() int              { return 0 }
+func (s *openState) Remove(int)             {}
+func (s *openState) View(int) any           { return s }
+func (s *openState) Summary() games.Summary { return games.Summary{} }
 func (s *openState) Results() []games.Result {
 	return nil
 }

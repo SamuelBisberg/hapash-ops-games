@@ -3,6 +3,7 @@ package feature_test
 import (
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -396,7 +397,7 @@ func TestTheSummaryIsTheRoundAndTheLeaders(t *testing.T) {
 func assertSummary(t *testing.T, state games.State, round, points int, leaders ...int) {
 	t.Helper()
 
-	want := games.LowestUniqueNumberSummary{Round: round, Rounds: 5, Leaders: leaders, Points: points}
+	want := games.Summary{Progress: fmt.Sprintf("Round %d of 5", round), Leaders: leaders, Points: points}
 	if got := state.Summary(); !reflect.DeepEqual(got, want) {
 		t.Errorf("summary = %+v, want %+v", got, want)
 	}

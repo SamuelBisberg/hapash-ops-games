@@ -49,6 +49,8 @@ type lobby struct {
 	Match *roomMatch `json:"match"`
 	// StartRefusal tells the Host why they can't start yet, or is nil.
 	StartRefusal *actions.Refusal `json:"start_refusal"`
+	// Listed is true while the Hub's Live Now list may show the Room.
+	Listed bool `json:"listed"`
 }
 
 type roomMatch struct {
@@ -235,6 +237,7 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 		Requests:  []joinRequest{},
 	}
 	view.Playing = match != nil && match.Status == models.MatchPlaying
+	view.Listed = !room.Hidden
 	playing := len(actions.Playing(game, members))
 	for i, member := range members {
 		seat := actions.Player{UserID: member.UserID, GuestKey: member.GuestKey}

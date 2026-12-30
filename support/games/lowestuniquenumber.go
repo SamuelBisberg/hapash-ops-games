@@ -45,15 +45,6 @@ type LowestUniqueNumberRound struct {
 	Winner *int `json:"winner"`
 }
 
-// LowestUniqueNumberSummary is the Round being played and who is ahead.
-type LowestUniqueNumberSummary struct {
-	Round  int `json:"round"`
-	Rounds int `json:"rounds"`
-	// Leaders are the seats in the Match with the most Points, or none while nobody has scored.
-	Leaders []int `json:"leaders"`
-	Points  int   `json:"points"`
-}
-
 type lowestUniqueState struct {
 	Seats   []lowestUniqueSeat        `json:"seats"`
 	History []LowestUniqueNumberRound `json:"history"`
@@ -216,8 +207,8 @@ func (s *lowestUniqueState) round() int {
 	return min(len(s.History)+1, lowestUniqueRounds)
 }
 
-func (s *lowestUniqueState) Summary() any {
-	summary := LowestUniqueNumberSummary{Round: s.round(), Rounds: lowestUniqueRounds}
+func (s *lowestUniqueState) Summary() Summary {
+	summary := Summary{Progress: fmt.Sprintf("Round %d of %d", s.round(), lowestUniqueRounds)}
 	summary.Leaders, summary.Points = s.leaders()
 
 	return summary

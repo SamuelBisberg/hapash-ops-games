@@ -1,8 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import { CircleAlertIcon, InfoIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { AccountControls } from '@/components/account-controls';
+import { LiveViewSwitch } from '@/components/live-view-switch';
 import { RoomCodeForm } from '@/components/room-code-form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -11,8 +12,9 @@ import { Wordmark } from '@/components/wordmark';
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { component, props } = usePage();
     const { user } = props.auth;
-    // Something a Player has to know about their Account, such as after it was linked to a provider.
-    const { notice } = usePage().flash;
+    const notice = useNotice();
+    // Why the Player couldn't get into a Room, or ask to.
+    const refusal = props.errors.code ?? props.errors.live;
 
     return (
         <div className="flex min-h-svh flex-col">
@@ -25,6 +27,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <RoomCodeForm className="order-last w-full sm:order-none sm:ml-auto sm:w-auto" />
                 )}
                 <div className="flex items-center gap-2">
+                    {component === 'Hub' && <LiveViewSwitch />}
                     {user ? (
                         <AccountControls user={user} />
                     ) : (
@@ -35,21 +38,35 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </div>
             </header>
             <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-                {typeof notice === 'string' && (
+                {notice && (
                     <Alert className="mx-auto max-w-2xl">
                         <InfoIcon />
                         <AlertDescription>{notice}</AlertDescription>
                     </Alert>
                 )}
-                {/* Why the Player couldn't get into a Room. */}
-                {props.errors.code && (
+                {refusal && (
                     <Alert variant="destructive" className="mx-auto max-w-2xl">
                         <CircleAlertIcon />
-                        <AlertDescription>{props.errors.code}</AlertDescription>
+                        <AlertDescription>{refusal}</AlertDescription>
                     </Alert>
                 )}
                 {children}
             </main>
         </div>
     );
+}
+
+/** Something a Player has to know about their Account, such as after it was linked to a provider. */
+function useNotice() {
+    const { url, flash } = usePage();
+    // A check for news, such as the Hub's, drops the flash, so it is held for as long as the Player stays.
+    const [held, setHeld] = useState<{ url: string; notice: string }>();
+
+    if (typeof flash.notice === 'string' && flash.notice !== held?.notice) {
+        setHeld({ url, notice: flash.notice });
+    } else if (held && held.url !== url) {
+        setHeld(undefined);
+    }
+
+    return held?.notice;
 }
