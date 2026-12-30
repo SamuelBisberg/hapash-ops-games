@@ -1,0 +1,48 @@
+import { Form, usePoll } from '@inertiajs/react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Spinner } from '@/components/ui/spinner';
+import AppLayout from '@/layouts/app-layout';
+import type { Game } from '@/types/games';
+
+interface Props {
+    code: string;
+    game: Game;
+    request: { id: number; nickname: string };
+}
+
+/** The wait for the Host to answer a Join Request. */
+export default function Waiting({ code, game, request }: Props) {
+    // Keeps checking in from a background tab, so that the request doesn't lapse.
+    usePoll(1500, { only: ['request'] }, { background: 'continue', mode: 'rest' });
+
+    return (
+        <Card className="mx-auto w-full max-w-sm">
+            <CardHeader>
+                <CardTitle>Waiting for the Host</CardTitle>
+                <CardDescription>
+                    A Match is being played in this {game.name} Room. If the Host accepts, you're in from the next one.
+                </CardDescription>
+            </CardHeader>
+            <CardContent role="status" className="flex items-center gap-3">
+                <Spinner />
+                <p>
+                    You asked to join as <bdi className="font-medium">{request.nickname}</bdi>.
+                </p>
+            </CardContent>
+            <CardFooter>
+                <Form action={`/rooms/${code}/players/${request.id}`} method="delete" className="w-full">
+                    {({ processing }) => (
+                        <Button type="submit" variant="outline" className="w-full" disabled={processing}>
+                            {processing && <Spinner data-icon="inline-start" />}
+                            Cancel request
+                        </Button>
+                    )}
+                </Form>
+            </CardFooter>
+        </Card>
+    );
+}
+
+Waiting.layout = AppLayout;

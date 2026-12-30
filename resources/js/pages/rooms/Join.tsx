@@ -1,6 +1,8 @@
 import { Form, usePage } from '@inertiajs/react';
+import { CircleAlertIcon } from 'lucide-react';
 
 import { NicknameField } from '@/components/nickname-field';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldError, FieldGroup } from '@/components/ui/field';
@@ -13,9 +15,11 @@ interface Props {
     game: Game;
     /** An Account's Nickname, or the one a Guest last went by. */
     nickname: string;
+    /** True when the Host has turned down this Player's Join Request. */
+    declined: boolean;
 }
 
-export default function Join({ code, game, nickname }: Props) {
+export default function Join({ code, game, nickname, declined }: Props) {
     const { auth, errors } = usePage().props;
 
     return (
@@ -26,7 +30,13 @@ export default function Join({ code, game, nickname }: Props) {
                     Room code <span className="font-mono">{code}</span>
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col gap-4">
+                {declined && (
+                    <Alert variant="destructive">
+                        <CircleAlertIcon />
+                        <AlertDescription>The Host declined your request to join.</AlertDescription>
+                    </Alert>
+                )}
                 <Form action={`/rooms/${code}/players`} method="post" disableWhileProcessing>
                     {({ processing }) => (
                         <FieldGroup>
