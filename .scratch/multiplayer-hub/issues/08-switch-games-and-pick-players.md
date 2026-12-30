@@ -4,16 +4,26 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Only the Host switches, between Matches, to a playable Game that is offered
-- [ ] Switching resets Ready and puts time limit and penalty to the new Game's defaults
-- [ ] With more members than the maximum, the Host picks who plays; those waiting longest are preselected
-- [ ] Start needs the Players picked to be ready, not the others
-- [ ] With fewer than the minimum, Start is unavailable and the reason is shown
-- [ ] The others see that they wait for the next Match, and don't see the board
-- [ ] Feature tests cover switching both ways and picking
+- [x] Only the Host switches, between Matches, to a playable Game that is offered
+- [x] Switching resets Ready and puts time limit and penalty to the new Game's defaults
+- [x] With more members than the maximum, the Host picks who plays; those waiting longest are preselected
+- [x] Start needs the Players picked to be ready, not the others
+- [x] With fewer than the minimum, Start is unavailable and the reason is shown
+- [x] The others see that they wait for the next Match, and don't see the board
+- [x] Feature tests cover switching both ways and picking
 
 ## Notes
 
 - Load the shadcn skill first. Add components with `bunx --bun shadcn@latest add`.
+
+## Comments
+
+For later tickets:
+
+- **Switching:** `PUT /rooms/{code}/game` calls `actions.SwitchGame`. `actions.RoomGames` is what a Room can be set to, and `room.games` sends it to the Host between Matches. The control is in `components/match-settings.tsx`.
+- **Picking:** `actions/roompicks.go` has `Playing` and `PickPlayers` (`PUT /rooms/{code}/picks`, the whole list each time). `room_players.picked` is in the create migration, so run `migrate:fresh`. It is true for a picked Player, false for one kept out while the Host's pick is short, and otherwise empty, leaving them to fill a picked Player's place. A pick is forgotten with Ready, when a Match starts or the Game changes.
+- **Waiting longest:** worked out from the Room's Matches, not stored. A Player waits from coming into the Room, and again from the end of each Match they play.
+- **Sockets (12):** switching and picking change the Room, as Ready does. `rooms/Waiting.tsx` now reloads `game` as well as `request`.
+- **Tests:** `switchGame` is in `tests/feature/room_games_test.go`; `crowdedRoom`, `comeIn`, `pick`, `assertPlaying` and `playToTheEnd` in `room_picks_test.go`.

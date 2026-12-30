@@ -14,7 +14,8 @@ type Props = {
 /** The wait for the Host to answer a Join Request. */
 export default function Waiting({ code, room, game, request }: Props) {
     // Keeps checking in from a background tab, so that the request doesn't lapse.
-    usePoll(1500, { only: ['request'] }, { background: 'continue', mode: 'rest' });
+    // The Host can switch the Game once the Match is over, so that is checked too.
+    usePoll(1500, { only: ['game', 'request'] }, { background: 'continue', mode: 'rest' });
 
     return (
         <Card className="mx-auto w-full max-w-sm">

@@ -35,7 +35,7 @@ export function NextMatch({ code, playing, me, startRefusal }: Props) {
     }
 
     if (!me.plays) {
-        return <Note>This Game is full, so you sit the next Match out.</Note>;
+        return <Note>You aren't picked to play the next Match, so you wait for a later one.</Note>;
     }
 
     return (

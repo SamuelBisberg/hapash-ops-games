@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldTitle } from '@/components/ui/field';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { Game } from '@/types/games';
 import type { Penalty } from '@/types/rooms';
 
 const timeLimits = [15, 30, 60];
@@ -15,24 +16,27 @@ const penalties: Record<Penalty, { name: string; meaning: string }> = {
 
 interface Props {
     code: string;
+    game: string;
+    /** What the Host can switch the Room to. */
+    games: Game[] | null;
     timeLimit: number;
     penalty: Penalty;
     /** True for the Host, between Matches. */
     editable: boolean;
 }
 
-/** The time limit and its penalty, which the Host picks and everyone else sees. */
-export function MatchSettings({ code, timeLimit, penalty, editable }: Props) {
+/**
+ * The Room's Game, time limit and penalty, which the Host picks. Everyone else sees the last
+ * two here, and the Game at the top of the Lobby.
+ */
+export function MatchSettings({ code, game, games, timeLimit, penalty, editable }: Props) {
     const { errors } = usePage().props;
     const [saving, setSaving] = useState(false);
-    const refusal = errors.settings ?? errors.time_limit ?? errors.penalty;
+    const refusal = errors.game ?? errors.settings ?? errors.time_limit ?? errors.penalty;
+    const visit = { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) };
 
     function save(change: { time_limit?: number; penalty?: Penalty }) {
-        router.put(
-            `/rooms/${code}/settings`,
-            { time_limit: timeLimit, penalty, ...change },
-            { preserveScroll: true, onStart: () => setSaving(true), onFinish: () => setSaving(false) },
-        );
+        router.put(`/rooms/${code}/settings`, { time_limit: timeLimit, penalty, ...change }, visit);
     }
 
     return (
@@ -45,6 +49,31 @@ export function MatchSettings({ code, timeLimit, penalty, editable }: Props) {
             </CardHeader>
             <CardContent>
                 <FieldGroup>
+                    {editable && games && (
+                        <Field>
+                            <FieldTitle id="game">Game</FieldTitle>
+                            <ToggleGroup
+                                type="single"
+                                variant="outline"
+                                className="flex-wrap"
+                                aria-labelledby="game"
+                                value={game}
+                                disabled={saving}
+                                onValueChange={(value) =>
+                                    value && router.put(`/rooms/${code}/game`, { game: value }, visit)
+                                }
+                            >
+                                {games.map(({ id, name }) => (
+                                    <ToggleGroupItem key={id} value={id}>
+                                        {name}
+                                    </ToggleGroupItem>
+                                ))}
+                            </ToggleGroup>
+                            <FieldDescription>
+                                Switching puts the time limit and penalty back to the Game's usual ones.
+                            </FieldDescription>
+                        </Field>
+                    )}
                     <Field>
                         <FieldTitle id="time-limit">Time limit</FieldTitle>
                         {editable ? (
