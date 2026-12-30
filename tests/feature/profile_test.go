@@ -107,8 +107,7 @@ func TestGuestsCannotChangeAProfile(t *testing.T) {
 	client := tests.New(t)
 	user := client.Create(factories.User, func(u *models.User) { u.Name = "Dana" })
 
-	// There is no login route to send Guests to yet, so they are refused outright.
-	client.Patch("/settings/profile", profile("Noa", "noa@example.com")).AssertUnauthorized()
+	client.Patch("/settings/profile", profile("Noa", "noa@example.com")).AssertRedirectToRoute("login")
 
 	client.AssertDatabaseHas("users", db.Values{"id": user.ID, "name": "Dana", "email": user.Email})
 }
