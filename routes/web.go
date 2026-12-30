@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accounts"
 	"app/handlers/hub"
 	"app/handlers/profiles"
 	"app/handlers/registrations"
@@ -28,6 +29,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
+		route.Delete("/settings/account", accounts.Destroy).Name("account.destroy")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
