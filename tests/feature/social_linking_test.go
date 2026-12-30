@@ -50,6 +50,11 @@ func TestAConfirmedProviderEmailReachesTheAccountNobodyHadConfirmed(t *testing.T
 	client.Post("/logout", nil)
 	client.Post("/login", login(nil)).AssertGuest()
 	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").AssertAuthenticatedAs(&user)
+
+	// As the message says, a new password can be set.
+	client.Put("/settings/password", firstPassword()).AssertValid()
+	client.Post("/logout", nil)
+	client.Post("/login", login(url.Values{"password": {"battery-staple"}})).AssertAuthenticatedAs(&user)
 }
 
 // holderProfile is what GitHub says about someone who is not dana.
@@ -139,27 +144,50 @@ func TestAConfirmedAccountKeepsTheProviderItAlreadyHas(t *testing.T) {
 // A request reads the Account before it writes to it, and whoever sends one can hold it
 // open meanwhile. ActingAs with what was read before the link is such a request.
 func TestARequestInFlightDuringTheLinkChangesNothing(t *testing.T) {
-	for name, send := range map[string]func(holder *laraveltest.Client){
-		"profile": func(holder *laraveltest.Client) {
-			holder.Patch("/settings/profile", url.Values{"name": {"Mallory"}, "email": {"mallory@example.com"}})
-		},
-		"password": func(holder *laraveltest.Client) {
+	withAPassword := func(u *models.User) {}
+	withoutAPassword := func(u *models.User) {
+		u.Password = nil
+		u.Provider = new(social.GitHub)
+		u.ProviderID = new("gh-holder")
+	}
+	changeProfile := func(holder *laraveltest.Client) {
+		holder.Patch("/settings/profile", url.Values{"name": {"Mallory"}, "email": {"mallory@example.com"}})
+	}
+
+	for name, request := range map[string]struct {
+		account func(u *models.User)
+		send    func(holder *laraveltest.Client)
+	}{
+		"profile":                    {withAPassword, changeProfile},
+		"profile without a password": {withoutAPassword, changeProfile},
+		"password change": {withAPassword, func(holder *laraveltest.Client) {
 			holder.Put("/settings/password", passwordChange(nil))
-		},
-		"account deletion": func(holder *laraveltest.Client) {
+		}},
+		"setting a password": {withoutAPassword, func(holder *laraveltest.Client) {
+			holder.Put("/settings/password", firstPassword())
+		}},
+		"deletion by password": {withAPassword, func(holder *laraveltest.Client) {
 			deleteAccount(holder, `{"password":"password"}`)
-		},
+		}},
+		"deletion by Nickname": {withoutAPassword, func(holder *laraveltest.Client) {
+			deleteAccount(holder, `{"nickname":"Mallory"}`)
+		}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			holder := tests.New(t, switchedOn("google"))
-			asItWas := accountNobodyConfirmed(holder)
+			asItWas := holder.Create(factories.User, func(u *models.User) {
+				u.Name = "Mallory"
+				u.Email = "dana@example.com"
+				u.EmailVerifiedAt = nil
+				request.account(u)
+			})
 			owner := holder.NewBrowser()
 			arriveFromGoogle(owner, googleProfile()).Get("/auth/google/callback")
 
-			send(holder.ActingAs(&asItWas))
+			request.send(holder.ActingAs(&asItWas))
 
 			holder.AssertDatabaseHas("users", db.Values{
-				"name": asItWas.Name, "email": "dana@example.com", "password": nil, "provider_id": "g-1",
+				"name": "Mallory", "email": "dana@example.com", "password": nil, "provider_id": "g-1",
 			})
 			holder.AssertDatabaseMissing("users", db.Values{"email_verified_at": nil})
 			owner.Get("/").AssertProp("auth.user.email", "dana@example.com")

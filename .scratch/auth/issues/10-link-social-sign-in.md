@@ -20,8 +20,8 @@ A confirmed Account without a provider link is linked to the one it arrives with
 For later tickets:
 
 - **`AuthPassword()`** is no longer `""` without a password: it is `provider:provider_id`, so that replacing the link ends sessions and remember cookies on every session store. Test `user.Password == nil` to ask whether an Account has a password.
-- **Writes by a logged-in Player** go through `signin.AsLoaded(user)`, so that a request in flight during a link changes nothing. Password writes already do, through `signin.Users`, when made with `auth.UpdatePassword`, so set a password that way (11). Deleting an Account must keep using `AsLoaded` (11).
+- **Writes by a logged-in Player** go through `signin.AsLoaded(user)`, so that a request in flight during a link changes nothing. Password writes already do, through `signin.Users`, when made with `auth.UpdatePassword`. Deleting an Account does too.
 - **A new way of signing in** (passkeys, API tokens, two-factor) must also be removed by `linkByEmail`.
-- **Message:** flashed as `notice` and shown by `AppLayout`. It sends the Player to Settings, Security to set a password, which needs ticket 11.
+- **Message:** flashed as `notice` and shown by `AppLayout`. It sends the Player to Settings, Security to set a password (ticket 11).
 
 Not verified: no sign-in against the real providers. The Account keeps the Nickname its previous holder chose.
