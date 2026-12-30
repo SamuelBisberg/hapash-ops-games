@@ -2,6 +2,8 @@ import { usePoll } from '@inertiajs/react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { LeaveRoomButton } from '@/components/leave-room-button';
+import { RemovePlayerButton } from '@/components/remove-player-button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,7 @@ interface Room {
 export default function Show({ room }: { room: Room }) {
     // Keeps checking in from a background tab, so that the Player still counts as there.
     usePoll(1500, { only: ['room'] }, { background: 'continue', mode: 'rest' });
+    const you = room.players.find((player) => player.you);
 
     return (
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -58,11 +61,13 @@ export default function Show({ room }: { room: Room }) {
                                 <bdi className="min-w-0 flex-1 truncate">{player.nickname}</bdi>
                                 {player.you && <Badge variant="outline">You</Badge>}
                                 {player.host && <Badge>Host</Badge>}
+                                {you?.host && !player.you && <RemovePlayerButton code={room.code} player={player} />}
                             </li>
                         ))}
                     </ul>
                 </CardContent>
             </Card>
+            {you && <LeaveRoomButton code={room.code} playerId={you.id} />}
         </div>
     );
 }

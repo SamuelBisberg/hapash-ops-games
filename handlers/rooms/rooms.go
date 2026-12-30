@@ -115,7 +115,7 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 		view.Players = append(view.Players, lobbyPlayer{
 			ID:       member.ID,
 			Nickname: member.Nickname,
-			Host:     room.HostID != nil && *room.HostID == member.ID,
+			Host:     room.HostedBy(member),
 			You:      player.Is(member),
 		})
 	}

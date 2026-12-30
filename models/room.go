@@ -14,24 +14,39 @@ type Room struct {
 	Code   string   `json:"code"`
 	GameID games.ID `json:"game_id"`
 	// HostID is the ID of a RoomPlayer.
-	HostID    *int64     `json:"host_id"`
-	ClosedAt  *time.Time `json:"closed_at"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
+	HostID *int64 `json:"host_id"`
+	// LastActivityAt is when a Player last did something, which a check-in isn't.
+	LastActivityAt time.Time  `json:"last_activity_at"`
+	ClosedAt       *time.Time `json:"closed_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+// HostedBy reports whether seated is the Host's place.
+func (r Room) HostedBy(seated RoomPlayer) bool {
+	return r.HostID != nil && *r.HostID == seated.ID
 }
 
 type RoomPlayerStatus string
 
-const RoomMember RoomPlayerStatus = "member"
+const (
+	RoomMember RoomPlayerStatus = "member"
+	RoomLeft   RoomPlayerStatus = "left"
+	// RoomRemoved is a Player the Host has put out for good.
+	RoomRemoved RoomPlayerStatus = "removed"
+)
 
 // RoomPlayer is one Player's place in one Room.
 type RoomPlayer struct {
-	ID        int64            `json:"id"`
-	RoomID    int64            `json:"room_id"`
-	UserID    *int64           `json:"-"`
-	GuestKey  *string          `json:"-"`
-	Nickname  string           `json:"nickname"`
-	Status    RoomPlayerStatus `json:"status"`
-	CreatedAt time.Time        `json:"created_at"`
-	UpdatedAt time.Time        `json:"updated_at"`
+	ID       int64            `json:"id"`
+	RoomID   int64            `json:"room_id"`
+	UserID   *int64           `json:"-"`
+	GuestKey *string          `json:"-"`
+	Nickname string           `json:"nickname"`
+	Status   RoomPlayerStatus `json:"status"`
+	JoinedAt time.Time        `json:"joined_at"`
+	// LastSeenAt is when their browser last checked in.
+	LastSeenAt time.Time `json:"last_seen_at"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }

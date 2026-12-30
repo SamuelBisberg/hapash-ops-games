@@ -27,6 +27,23 @@ func TestDeletingAnAccountUnlinksItsMatchesAndRenamesThem(t *testing.T) {
 	client.Get("/memory-match").AssertProp("match", nil)
 }
 
+func TestDeletingAnAccountTakesItOutOfItsRoomsAndRenamesItThere(t *testing.T) {
+	client := tests.New(t)
+	client.Post("/register", signup(nil))
+	code := createRoom(t, client, "")
+	noa := client.NewBrowser()
+	joinRoom(noa, code, "Noa")
+
+	deleteAccount(client, `{"password":"correct-horse"}`).AssertGuest()
+
+	assertLobby(t, noa, code, "Noa host you")
+	client.AssertDatabaseCount("room_players", 2)
+	client.AssertDatabaseMissing("room_players", db.Values{"nickname": "Dana"})
+	client.AssertDatabaseHas("room_players", db.Values{
+		"user_id": nil, "guest_key": nil, "nickname": "Deleted Player", "status": "left",
+	})
+}
+
 func TestNobodyCanTakeTheNicknameOfADeletedPlayer(t *testing.T) {
 	for _, name := range []string{"Deleted Player", "deleted player", "  DELETED PLAYER  "} {
 		t.Run(name, func(t *testing.T) {

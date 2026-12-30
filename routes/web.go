@@ -33,6 +33,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/rooms", rooms.Store).Name("rooms.store")
 	route.Get("/rooms/{code}", rooms.Show).Name("rooms.show").WithHead(head.Head{Title: "Room"})
 	route.Post("/rooms/{code}/players", roomplayers.Store).Name("rooms.players.store")
+	route.Delete("/rooms/{code}/players/{player}", roomplayers.Destroy).Name("rooms.players.destroy")
 
 	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
 	route.Post("/memory-match", memorymatches.Store)
