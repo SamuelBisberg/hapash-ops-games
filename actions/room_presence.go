@@ -47,7 +47,11 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 
 		// Closed only afterwards, so that no Match is left running in a closed Room.
 		if now.Sub(room.LastActivityAt) >= closesAfter {
-			return model.Update(ctx, room, db.Values{"closed_at": now})
+			if err := model.Update(ctx, room, db.Values{"closed_at": now}); err != nil {
+				return err
+			}
+
+			return roomChanged(ctx, room.ID)
 		}
 
 		return nil
@@ -140,29 +144,38 @@ func refuseRemoved(ctx context.Context, room models.Room, player Player) error {
 // takeOut gives the places that which finds in room, which is locked, the status of
 // those who have gone, and then brings the running Match up to date.
 func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models.RoomPlayer], status models.RoomPlayerStatus) error {
-	if _, err := which.Update(ctx, db.Values{"status": status}); err != nil {
+	taken, err := which.Update(ctx, db.Values{"status": status})
+	if err != nil {
 		return err
 	}
 
-	if err := passOnHost(ctx, room); err != nil {
+	handedOn, err := passOnHost(ctx, room)
+	if err != nil {
 		return err
 	}
 
-	return settleMatch(ctx, *room)
+	played, err := settleMatch(ctx, *room)
+	if err != nil || taken == 0 && !handedOn && !played {
+		return err
+	}
+
+	return roomChanged(ctx, room.ID)
 }
 
 // passOnHost makes the Player longest in the Room its Host, if the Host isn't in it.
 // An empty Room keeps its last one until someone comes in, as one who waits to does.
-func passOnHost(ctx context.Context, room *models.Room) error {
+// It reports whether that changed anything, letting in someone who waited included.
+func passOnHost(ctx context.Context, room *models.Room) (changed bool, err error) {
 	present, err := RoomPlayers(ctx, *room)
 	if err == nil && len(present) == 0 {
 		present, err = letInTheFirstWaiting(ctx, *room)
+		changed = len(present) > 0
 	}
 	if err != nil || len(present) == 0 || slices.ContainsFunc(present, room.HostedBy) {
-		return err
+		return changed, err
 	}
 
-	return model.Update(ctx, room, db.Values{"host_id": present[0].ID})
+	return true, model.Update(ctx, room, db.Values{"host_id": present[0].ID})
 }
 
 // placeOf finds the Player's row in room, whatever its status.

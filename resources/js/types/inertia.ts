@@ -8,6 +8,14 @@ export interface Brand {
 
 export type SocialProvider = 'google' | 'github' | 'microsoft';
 
+/** Where the browser hears of changes. */
+export interface SocketServer {
+    key: string;
+    host: string;
+    port: number;
+    scheme: 'http' | 'https';
+}
+
 /** The logged-in Player's Account. Its `name` is their Nickname. */
 export interface User {
     id: number;
@@ -23,6 +31,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             brand: Brand;
             auth: { user: User | null; has_password: boolean };
+            /** Null while sockets are off. */
+            sockets: SocketServer | null;
         };
     }
 }

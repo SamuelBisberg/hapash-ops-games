@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
 	"app/support/games"
 	"app/support/guest"
 )
@@ -35,6 +36,7 @@ const (
 	NicknameInRoom Refusal = "Someone in this Room already has this Nickname."
 	RemovedPlayer  Refusal = "The Host removed you from this Room."
 	HostRemoves    Refusal = "Only the Host can remove Players."
+	NeedsSockets   Refusal = "This Game needs live updates, which are switched off."
 )
 
 // Without 0, O, 1, I and L, which are read for one another.
@@ -116,7 +118,7 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 		}
 	}
 
-	if !missing && room.ClosedAt == nil {
+	if !missing && room.ClosedAt == nil && offered(r, room) {
 		player := CurrentPlayer(r)
 		status, err := checkIn(r, room, player)
 		if err != nil {
@@ -154,6 +156,8 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 		return models.Room{}, false, NoSuchRoom
 	case room.ClosedAt != nil:
 		return models.Room{}, false, RoomClosed
+	case !offered(r, room):
+		return models.Room{}, false, NeedsSockets
 	}
 
 	return room, false, nil
@@ -181,6 +185,9 @@ func arrive(
 		}
 		if locked.ClosedAt != nil {
 			return RoomClosed
+		}
+		if !offered(ctx, locked) {
+			return NeedsSockets
 		}
 
 		placed, err := placeOf(locked, player).WhereIn("status", inOrWaiting).Exists(ctx)
@@ -219,13 +226,25 @@ func arrive(
 		}
 
 		// Whoever comes into an emptied Room is its Host.
-		return passOnHost(ctx, &locked)
+		if _, err := passOnHost(ctx, &locked); err != nil {
+			return err
+		}
+
+		return roomChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("joining a Room: %w", err)
 	}
 
 	return nil
+}
+
+// offered is false for a Room whose Game requires sockets while they are off, which
+// can't then be opened.
+func offered(ctx context.Context, room models.Room) bool {
+	_, ok := services.From(ctx).OfferedGames().Find(room.GameID)
+
+	return ok
 }
 
 func CheckRoomHasSpace(ctx context.Context, room models.Room) error {

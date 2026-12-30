@@ -45,6 +45,9 @@ func LiveNow(ctx context.Context) ([]LiveMatch, error) {
 
 	var listed []LiveMatch
 	for _, room := range rooms {
+		if !offered(ctx, room) {
+			continue
+		}
 		// Nobody may have looked at it for a while, so its Match may be over by now.
 		if err := bringUpToDate(ctx, &room); err != nil {
 			return nil, err
@@ -128,15 +131,20 @@ func SetListed(ctx context.Context, room models.Room, host Player, listed bool) 
 			return HostLists
 		}
 
-		if err := model.Update(ctx, &locked, db.Values{"hidden": !listed}); err != nil || listed {
+		if err := model.Update(ctx, &locked, db.Values{"hidden": !listed}); err != nil {
 			return err
 		}
 
-		// Its past results go with it for good, or a Hub opened while the Room was hidden
-		// would take one for news once it is shown again.
-		_, err = model.Query[models.Match]().WhereEq("room_id", locked.ID).Update(ctx, db.Values{"hidden": true})
+		if !listed {
+			// Its past results go with it for good, or a Hub opened while the Room was hidden
+			// would take one for news once it is shown again.
+			_, err = model.Query[models.Match]().WhereEq("room_id", locked.ID).Update(ctx, db.Values{"hidden": true})
+			if err != nil {
+				return err
+			}
+		}
 
-		return err
+		return roomChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("showing or hiding a Room: %w", err)
@@ -176,6 +184,9 @@ func CheckRequest(ctx context.Context, room models.Room, player Player) (models.
 	}
 	if room.ClosedAt != nil {
 		return "", RoomClosed
+	}
+	if !offered(ctx, room) {
+		return "", NeedsSockets
 	}
 
 	status, err := checkIn(ctx, room, player)

@@ -24,43 +24,44 @@ type departure struct {
 }
 
 // settleMatch applies what has happened to the running Match of a Room, which is locked,
-// since it was last looked at: time limits that ran out, and Players who have gone.
-func settleMatch(ctx context.Context, room models.Room) error {
+// since it was last looked at: time limits that ran out, and Players who have gone. It
+// reports whether that changed the Match.
+func settleMatch(ctx context.Context, room models.Room) (changed bool, err error) {
 	match, err := model.Query[models.Match]().
 		WhereEq("room_id", room.ID).
 		WhereEq("status", models.MatchPlaying).
 		LockForUpdate().
 		First(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return fmt.Errorf("finding the running Match: %w", err)
+		return false, fmt.Errorf("finding the running Match: %w", err)
 	}
 
 	seated, err := model.Query[models.MatchPlayer]().WhereEq("match_id", match.ID).Get(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	places, err := model.Query[models.RoomPlayer]().WhereEq("room_id", room.ID).Get(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	now := date.Now(ctx)
 	gone := departures(seated, places, now)
 	// Nobody is left to play it out.
 	if len(gone) == len(seated) {
-		return model.Update(ctx, &match, db.Values{"status": models.MatchAbandoned, "ended_at": now, "deadline": nil})
+		return true, model.Update(ctx, &match, db.Values{"status": models.MatchAbandoned, "ended_at": now, "deadline": nil})
 	}
 
 	state, err := matchState(ctx, match)
 	if err != nil {
-		return err
+		return false, err
 	}
 	before, err := json.Marshal(state, json.Deterministic(true))
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	// In the order it happened: a Player's Turn may have run out before they went.
@@ -72,10 +73,10 @@ func settleMatch(ctx context.Context, room models.Room) error {
 
 	after, err := json.Marshal(state, json.Deterministic(true))
 	if err != nil || string(after) == string(before) {
-		return err
+		return false, err
 	}
 
-	return saveState(ctx, &match, state)
+	return true, saveState(ctx, &match, state)
 }
 
 // departures lists the seats whose Players aren't in the Room, the first to go first.

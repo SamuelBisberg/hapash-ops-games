@@ -116,9 +116,11 @@ func PickPlayers(ctx context.Context, room models.Room, player Player, places []
 		if _, err := membersOf(locked).Update(ctx, db.Values{"picked": others}); err != nil {
 			return err
 		}
-		_, err = membersOf(locked).WhereIn("id", places).Update(ctx, db.Values{"picked": true})
+		if _, err = membersOf(locked).WhereIn("id", places).Update(ctx, db.Values{"picked": true}); err != nil {
+			return err
+		}
 
-		return err
+		return lobbyChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("picking who plays: %w", err)
