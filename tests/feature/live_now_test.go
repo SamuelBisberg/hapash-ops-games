@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"maps"
 	"net/url"
@@ -13,6 +14,8 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/services"
+	"app/support/games"
 	"app/tests"
 )
 
@@ -223,6 +226,58 @@ func TestAMatchInARoomThatHasSatIdleForAnHourIsNotListed(t *testing.T) {
 	gil.Travel(time.Hour)
 
 	assertNothingLive(t, gil)
+}
+
+// scoringRules are a made-up Game that keeps a score of its own, in which the second
+// seat leads.
+type scoringRules struct{ openRules }
+
+type scoringState struct{ openState }
+
+func (scoringRules) Begin([]int) games.State { return &scoringState{} }
+
+func (scoringRules) Load(stored []byte) (games.State, error) {
+	var state scoringState
+
+	return &state, json.Unmarshal(stored, &state)
+}
+
+func (*scoringState) Summary() games.Summary {
+	return games.Summary{Progress: "Round 2 of 5", Leaders: []int{1}, Points: 3}
+}
+
+func TestAGameWithItsOwnScoreShowsItsProgressAndLeader(t *testing.T) {
+	dana := tests.New(t)
+	dana.Freeze()
+	catalog := slices.Clone(games.All)
+	for i := range catalog {
+		if catalog[i].ID == games.LowestUniqueNumber {
+			catalog[i].Rules = scoringRules{}
+		}
+	}
+	services.From(dana.Context()).Games = catalog
+	code := dana.Post("/rooms", url.Values{"game": {"lowest-unique-number"}, "nickname": {"Dana"}}).
+		Prop[string]("room.code")
+	noa, gil := dana.NewBrowser(), dana.NewBrowser()
+	joinRoom(noa, code, "Noa").AssertValid()
+	joinRoom(gil, code, "Gil").AssertValid()
+	setReady(noa, code).AssertValid()
+	setReady(gil, code).AssertValid()
+	start(dana, code).AssertValid()
+
+	listed := onlyLive(t, dana.NewBrowser())
+
+	if listed.Progress != "Round 2 of 5" {
+		t.Errorf("want the Round, got %q", listed.Progress)
+	}
+	if got := listed.scores(); !slices.Equal(got, []string{"Dana", "Gil", "Noa 3"}) {
+		t.Errorf("want only the leader's points, got %q", got)
+	}
+	for _, player := range listed.Players {
+		if player.Leads != (player.Nickname == "Noa") {
+			t.Errorf("want only Noa marked as leading, got %+v", listed.Players)
+		}
+	}
 }
 
 // Nothing runs on a timer, so it is the list that finds these out.

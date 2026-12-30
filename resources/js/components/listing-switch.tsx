@@ -20,6 +20,8 @@ export function ListingSwitch({ code, listed, editable }: Props) {
         router.visit(`/rooms/${code}/listing`, {
             method: checked ? 'post' : 'delete',
             preserveScroll: true,
+            // Or the Room forgets which result the Player has gone back to the Lobby from.
+            preserveState: true,
             onStart: () => setSending(true),
             onFinish: () => setSending(false),
         });
