@@ -2,6 +2,7 @@ package hub
 
 import (
 	"fmt"
+	"slices"
 
 	"go.laravel.com/web"
 
@@ -77,8 +78,10 @@ func nickname(seated models.MatchPlayer) string {
 }
 
 func nicknames(match models.Match, outcome games.Outcome) []string {
+	seats := slices.SortedFunc(slices.Values(match.Players), func(a, b models.MatchPlayer) int { return a.Seat - b.Seat })
+
 	var named []string
-	for _, seated := range match.Players {
+	for _, seated := range seats {
 		if seated.Outcome != nil && *seated.Outcome == outcome {
 			named = append(named, nickname(seated))
 		}

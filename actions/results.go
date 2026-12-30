@@ -16,14 +16,13 @@ import (
 const announcedFor = 15 * time.Minute
 
 // ResultsToAnnounce lists the Matches whose results the Hub announces, the first to end
-// first, each with its Players. A Room that is hidden, or was when the Match ended,
-// keeps its results to itself.
+// first, each with its Players. A Room keeps to itself the results of the Matches it
+// was hidden for.
 func ResultsToAnnounce(ctx context.Context) ([]models.Match, error) {
 	finished, err := model.Query[models.Match]().
 		WhereEq("status", models.MatchFinished).
 		WhereEq("hidden", false).
 		Where("ended_at", ">", date.Now(ctx).Add(-announcedFor)).
-		WhereRaw("not exists (select 1 from rooms where rooms.id = matches.room_id and rooms.hidden)").
 		With("players").
 		OrderBy("ended_at").
 		OrderBy("id").

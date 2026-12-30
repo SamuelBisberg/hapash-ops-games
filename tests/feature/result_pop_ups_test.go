@@ -130,6 +130,11 @@ func TestHidingARoomStopsItsResultsBeingAnnounced(t *testing.T) {
 	setListed(dana, code, false).AssertValid()
 
 	assertAnnounced(t, gil)
+
+	// A Hub opened meanwhile would otherwise take the old result for news.
+	setListed(dana, code, true).AssertValid()
+
+	assertAnnounced(t, gil)
 }
 
 // A Hub checks every 30 seconds, but a background tab may be slowed to every 10 minutes.
@@ -211,4 +216,52 @@ func TestAResultCarriesNoRoomCodeAndNothingElse(t *testing.T) {
 	page.AssertDontSee(code)
 	given := page.Prop[[]map[string]any]("results")
 	assertKeys(t, given[0], "did", "id", "players")
+}
+
+// playLowestUnique plays a Match of the Room's three Players through these Rounds, each
+// the picks of Dana, Noa and Gil, and returns what an onlooker is then given to announce.
+func playLowestUnique(t *testing.T, rounds ...[]int) *laraveltest.Client {
+	t.Helper()
+
+	players, code := lowestUniqueRoom(t)
+	startLowestUnique(players, code)
+	onlooker := players[0].NewBrowser()
+	assertAnnounced(t, onlooker)
+	for _, picks := range rounds {
+		pickAll(players, code, picks...)
+	}
+
+	return onlooker
+}
+
+func TestAWinOfLowestUniqueNumberIsAnnounced(t *testing.T) {
+	onlooker := playLowestUnique(t, []int{2, 1, 3}, []int{2, 1, 3}, []int{9, 9, 9}, []int{9, 9, 9}, []int{9, 9, 9})
+
+	assertAnnounced(t, onlooker, "Noa won Lowest Unique Number")
+}
+
+func TestASharedWinNamesEveryWinner(t *testing.T) {
+	onlooker := playLowestUnique(t, []int{1, 2, 3}, []int{2, 1, 3}, []int{1, 2, 3}, []int{2, 1, 3}, []int{9, 9, 9})
+
+	assertAnnounced(t, onlooker, "Dana+Noa won Lowest Unique Number")
+}
+
+func TestADrawOfMoreThanTwoNamesNobody(t *testing.T) {
+	nobodyScores := []int{7, 7, 7}
+	onlooker := playLowestUnique(t, nobodyScores, nobodyScores, nobodyScores, nobodyScores, nobodyScores)
+
+	assertAnnounced(t, onlooker, "Lowest Unique Number ended in a draw")
+}
+
+// Those put out earlier have lost, so it is only the two put out at once who draw.
+func TestADrawAfterSomeoneLeftNamesOnlyTheTwoWhoDrew(t *testing.T) {
+	players, code := lowestUniqueRoom(t)
+	dana := players[0]
+	changeSettings(dana, code, 15, "lose").AssertValid()
+	startLowestUnique(players, code)
+	leave(t, players[2], code, "Gil").AssertValid()
+
+	dana.Travel(15 * time.Second)
+
+	assertAnnounced(t, dana.NewBrowser(), "Dana+Noa drew at Lowest Unique Number")
 }

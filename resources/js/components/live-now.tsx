@@ -1,18 +1,37 @@
-import { Link, usePoll } from '@inertiajs/react';
+import { Link, router, usePoll } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { NicknameButton } from '@/components/nickname-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
-import type { LiveMatch } from '@/types/live';
+import { Toaster } from '@/components/ui/sonner';
+import { useResultPopUps } from '@/hooks/use-result-pop-ups';
+import type { LiveMatch, MatchResult } from '@/types/live';
 
-/** The Matches being played, checked again every 30 seconds while it is on screen. */
+/**
+ * The Matches being played, checked again every 30 seconds while it is on screen. The same
+ * check brings the results that pop up.
+ */
 export function LiveNow({ matches }: { matches: LiveMatch[] }) {
-    usePoll(30_000, { only: ['live'] });
+    const popUp = useResultPopUps();
+    const check = {
+        only: ['live', 'results'],
+        onSuccess: ({ props }: { props: object }) => popUp((props as { results: MatchResult[] }).results),
+    };
+
+    usePoll(30_000, check);
+
+    // What the page holds may be old: the browser keeps it for Back, and the switch may have
+    // been off. The answer also tells which results there are no pop-ups for.
+    useEffect(() => {
+        router.reload(check);
+    }, []);
 
     return (
         <section aria-labelledby="live-now" className="flex flex-col gap-3">
+            <Toaster />
             <h2 id="live-now" className="font-heading text-lg font-semibold">
                 Live Now
             </h2>
