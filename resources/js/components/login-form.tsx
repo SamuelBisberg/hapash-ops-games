@@ -1,7 +1,7 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 
 import { SocialButtons } from '@/components/social-buttons';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { StatusAlert } from '@/components/status-alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -10,8 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import type { SocialProvider } from '@/types/inertia';
 
 export function LoginForm({ providers }: { providers: SocialProvider[] }) {
-    const { props, flash } = usePage();
-    const { name } = props.brand;
+    const { name } = usePage().props.brand;
 
     return (
         <Form action="/login" method="post" disableWhileProcessing resetOnError={['password']}>
@@ -21,11 +20,7 @@ export function LoginForm({ providers }: { providers: SocialProvider[] }) {
                         <h1 className="text-2xl font-bold">Welcome back</h1>
                         <p className="text-sm text-balance text-muted-foreground">Log in to your {name} account</p>
                     </div>
-                    {typeof flash.status === 'string' && (
-                        <Alert>
-                            <AlertDescription>{flash.status}</AlertDescription>
-                        </Alert>
-                    )}
+                    <StatusAlert />
                     <Field data-invalid={!!errors.email}>
                         <FieldLabel htmlFor="email">Email</FieldLabel>
                         <Input
@@ -41,7 +36,15 @@ export function LoginForm({ providers }: { providers: SocialProvider[] }) {
                         <FieldError>{errors.email}</FieldError>
                     </Field>
                     <Field data-invalid={!!errors.password}>
-                        <FieldLabel htmlFor="password">Password</FieldLabel>
+                        <div className="flex items-center">
+                            <FieldLabel htmlFor="password">Password</FieldLabel>
+                            <Link
+                                href="/forgot-password"
+                                className="ml-auto text-sm underline-offset-2 hover:underline"
+                            >
+                                Forgot your password?
+                            </Link>
+                        </div>
                         <Input
                             id="password"
                             name="password"

@@ -56,7 +56,7 @@ func Store(r *web.Request) *web.Response {
 		ProviderID:      &profile.ID,
 	}
 	if err := model.Create(r, &user); err != nil {
-		return rules.FailedUserWrite(err)
+		return rules.FailedUserWrite(err, nil)
 	}
 
 	return signin.LogIn(r, &user)

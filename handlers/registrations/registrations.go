@@ -44,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 
 	user := models.User{Name: form.Name, Email: form.Email, Password: &password}
 	if err := model.Create(r, &user); err != nil {
-		return rules.FailedUserWrite(err)
+		return rules.FailedUserWrite(err, nil)
 	}
 
 	if err := auth.Login(r, &user, false); err != nil {

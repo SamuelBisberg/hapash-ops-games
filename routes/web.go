@@ -10,6 +10,9 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/hub"
+	"app/handlers/passwordresetlinks"
+	"app/handlers/passwordresets"
+	"app/handlers/profiles"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
 	"app/handlers/socialregistrations"
@@ -28,10 +31,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/auth/{provider}/callback", socialsessions.Store)
 		route.Get("/register/social", socialregistrations.Create).Name("register.social").WithHead(head.Head{Title: "Choose your Nickname"})
 		route.Post("/register/social", socialregistrations.Store)
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request").WithHead(head.Head{Title: "Forgot password"})
+		route.Post("/forgot-password", passwordresetlinks.Store)
+		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset").WithHead(head.Head{Title: "Reset password"})
+		route.Post("/reset-password", passwordresets.Store)
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

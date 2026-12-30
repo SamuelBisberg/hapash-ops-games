@@ -87,7 +87,7 @@ func LogIn(r *web.Request, user *models.User) *web.Response {
 
 func refuse(r *web.Request, message string) *web.Response {
 	r.Session().Forget(pendingKey)
-	inertia.Flash(r, "status", message)
+	inertia.Flash(r, "error", message)
 
 	return web.RedirectRoute("login")
 }

@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { AccountControls } from '@/components/account-controls';
 import { Button } from '@/components/ui/button';
-import { UserMenu } from '@/components/user-menu';
 import { Wordmark } from '@/components/wordmark';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </Link>
                 <div className="flex items-center gap-2">
                     {user ? (
-                        <UserMenu user={user} />
+                        <AccountControls user={user} />
                     ) : (
                         <Button variant="ghost" asChild>
                             <Link href="/login">Log in</Link>

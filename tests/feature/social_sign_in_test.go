@@ -190,7 +190,7 @@ func TestAnUnconfirmedProviderEmailIsRefused(t *testing.T) {
 
 			arriveFromGoogle(client, profile).Get("/auth/google/callback").
 				AssertRedirectToRoute("login").
-				AssertFlash("status", "Your email address isn't confirmed with that provider, so we can't sign you in with it.").
+				AssertFlash("error", "Your email address isn't confirmed with that provider, so we can't sign you in with it.").
 				AssertGuest()
 
 			client.Get("/register/social").AssertRedirectToRoute("login")
@@ -204,7 +204,7 @@ func TestAnEmailThatAlreadyHasAnAccountIsToldToLogInWithAPassword(t *testing.T) 
 
 	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").
 		AssertRedirectToRoute("login").
-		AssertFlash("status", "There is already an Account with this email. Log in with your password.").
+		AssertFlash("error", "There is already an Account with this email. Log in with your password.").
 		AssertGuest()
 
 	client.AssertDatabaseCount("users", 1)
@@ -219,7 +219,7 @@ func TestAnEmailTakenDuringTheNicknameStepIsRefused(t *testing.T) {
 
 	client.Post("/register/social", url.Values{"name": {"Dana"}}).
 		AssertRedirectToRoute("login").
-		AssertFlash("status", "There is already an Account with this email. Log in with your password.").
+		AssertFlash("error", "There is already an Account with this email. Log in with your password.").
 		AssertGuest()
 	client.AssertDatabaseCount("users", 1)
 }
@@ -256,4 +256,16 @@ func TestAnAccountWithoutAPasswordCannotLogInWithOne(t *testing.T) {
 	client.Post("/login", login(url.Values{"password": {""}})).
 		AssertInvalid("password").
 		AssertGuest()
+}
+
+func TestAPasswordResetGivesASocialPlayerAPasswordAndKeepsTheirProvider(t *testing.T) {
+	client := tests.New(t, switchedOn("google"))
+	user := playerWhoSignedUpWithGoogle(client)
+	_, token := resetLink(client)
+
+	client.Post("/reset-password", newPassword(token, nil)).AssertRedirectToRoute("login")
+
+	client.Post("/login", login(url.Values{"password": {"correct-horse"}})).AssertAuthenticatedAs(&user)
+	client.Post("/logout", nil)
+	arriveFromGoogle(client, googleProfile()).Get("/auth/google/callback").AssertAuthenticatedAs(&user)
 }

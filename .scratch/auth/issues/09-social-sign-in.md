@@ -27,9 +27,10 @@ Not verified: no sign-in against the real Google, GitHub or Microsoft, as there 
 
 For later tickets:
 
+- **Reset:** a password reset gives an Account without one a password and keeps its provider link (tested, spec story 27).
 - **Password:** `models.User.Password` is now `*string`, nil for an Account made through a provider; `AuthPassword()` is then `""`, so password login and `auth.CheckPassword` fail for it. `Provider` and `ProviderID` are not sent to the browser, and no "has password" prop exists yet (11).
 - **`support/signin`:** `Answer(r, profile)` decides what happens to a profile: log in the linked Account, refuse it, or (nil) allow a new one. The callback and the Nickname submit both call it. Ticket 10 replaces its "already an Account with this email" refusal; `profile.Email` is lowercase, and empty unless the provider confirmed it. `LogIn(r, &user)` logs in, remembered, and goes to the intended page.
 - **That refusal** says "Log in with your password" even when the Account was made with another provider and has none. Ticket 10 removes it.
 - **Ending sessions (10):** changing nothing but `""` doesn't end an Account's sessions when it had no password. Clear `remember_token` and call `r.Session().DestroyOtherSessions(...)`; the latter needs `SESSION_DRIVER=database` in tests.
-- **Login page:** shows `flash.status` in an alert (`components/login-form.tsx`). Buttons are `components/social-buttons.tsx`, fed by the `providers` prop of the login and signup pages.
+- **Login page:** `StatusAlert` now also shows a flashed `error`, in the destructive style, which is how a refusal is sent. Buttons are `components/social-buttons.tsx`, fed by the `providers` prop of the login and signup pages.
 - **Tests:** `switchedOn("google")`, `googleProfile()`, `arriveFromGoogle(client, profile)` and `playerWhoSignedUpWithGoogle(client)` in `tests/feature/social_*_test.go`. `tests/tests.go` turns every provider off, whatever `.env` says.
