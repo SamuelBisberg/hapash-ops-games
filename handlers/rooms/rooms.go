@@ -51,6 +51,8 @@ type lobby struct {
 	StartRefusal *actions.Refusal `json:"start_refusal"`
 	// Listed is true while the Hub's Live Now list may show the Room.
 	Listed bool `json:"listed"`
+	// Games are what the Host can switch the Room to, or nil for anyone else and during a Match.
+	Games games.Catalog `json:"games"`
 }
 
 type roomMatch struct {
@@ -95,9 +97,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	game, ok := services.From(r).OfferedGames().Find(form.Game)
-	if !ok || !game.Playable || game.Section != games.Multiplayer {
-		return web.Invalid("game", "This Game can't be played in a Room.")
+	game, err := actions.RoomGame(r, form.Game)
+	if err != nil {
+		return web.Invalid("game", err.Error())
 	}
 
 	host := actions.CurrentPlayer(r)
@@ -238,8 +240,11 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 	}
 	view.Playing = match != nil && match.Status == models.MatchPlaying
 	view.Listed = !room.Hidden
-	playing := len(actions.Playing(game, members))
-	for i, member := range members {
+	playing, err := actions.Playing(r, game, room, members)
+	if err != nil {
+		return lobby{}, err
+	}
+	for _, member := range members {
 		seat := actions.Player{UserID: member.UserID, GuestKey: member.GuestKey}
 		view.Players = append(view.Players, lobbyPlayer{
 			ID:       member.ID,
@@ -247,7 +252,7 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 			Host:     room.HostedBy(member),
 			You:      player.Is(member),
 			Ready:    member.Ready,
-			Plays:    i < playing,
+			Plays:    slices.ContainsFunc(playing, func(other models.RoomPlayer) bool { return other.ID == member.ID }),
 			Waits:    view.Playing && !slices.ContainsFunc(match.Players, seat.Sat),
 		})
 	}
@@ -273,7 +278,8 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 	}
 
 	if !view.Playing {
-		if refusal, ok := errors.AsType[actions.Refusal](actions.CheckStart(game, members, room.HostID)); ok {
+		view.Games = actions.RoomGames(r)
+		if refusal, ok := errors.AsType[actions.Refusal](actions.CheckStart(game, members, playing, room.HostID)); ok {
 			view.StartRefusal = &refusal
 		}
 	}

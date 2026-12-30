@@ -53,7 +53,10 @@ type RoomPlayer struct {
 	Nickname string           `json:"nickname"`
 	Status   RoomPlayerStatus `json:"status"`
 	Ready    bool             `json:"ready"`
-	JoinedAt time.Time        `json:"joined_at"`
+	// Picked is the Host's choice of whether they play the next Match, or nil where the
+	// Host didn't say.
+	Picked   *bool     `json:"-"`
+	JoinedAt time.Time `json:"joined_at"`
 	// LastSeenAt is when their browser last checked in.
 	LastSeenAt time.Time `json:"last_seen_at"`
 	CreatedAt  time.Time `json:"created_at"`

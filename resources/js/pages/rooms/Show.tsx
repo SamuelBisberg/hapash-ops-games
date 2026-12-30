@@ -9,6 +9,7 @@ import { type LowestUniqueNumberBoard, LowestUniqueNumberMatch } from '@/compone
 import { MatchSettings } from '@/components/match-settings';
 import { NextMatch } from '@/components/next-match';
 import { Newcomers } from '@/components/newcomers';
+import { PlayerPicker } from '@/components/player-picker';
 import { RemovePlayerButton } from '@/components/remove-player-button';
 import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -54,6 +55,8 @@ interface Room {
     start_refusal: string | null;
     /** True while the Hub's Live Now list may show the Room. */
     listed: boolean;
+    /** What the Host can switch the Room to, or null for anyone else and during a Match. */
+    games: Game[] | null;
 }
 
 /** A Room: its Lobby between Matches, and the Match while one is on. */
@@ -130,7 +133,10 @@ export default function Show({ room }: { room: Room }) {
                                 <bdi className="min-w-0 flex-1 truncate">{player.nickname}</bdi>
                                 {player.you && <Badge variant="outline">You</Badge>}
                                 {player.ready && <Badge variant="secondary">Ready</Badge>}
-                                {!player.plays && <Badge variant="outline">Sits out</Badge>}
+                                {room.playing && !player.waits && <Badge variant="secondary">Playing</Badge>}
+                                {!player.plays && (!room.playing || player.waits) && (
+                                    <Badge variant="outline">Sits out</Badge>
+                                )}
                                 {player.waits && player.plays && <Badge variant="outline">Next Match</Badge>}
                                 {player.host && <Badge>Host</Badge>}
                                 {me?.host && !player.you && <RemovePlayerButton code={room.code} player={player} />}
@@ -141,10 +147,15 @@ export default function Show({ room }: { room: Room }) {
             </Card>
             <MatchSettings
                 code={room.code}
+                game={room.game.id}
+                games={room.games}
                 timeLimit={room.time_limit}
                 penalty={room.penalty}
                 editable={Boolean(me?.host) && !room.playing}
             />
+            {me?.host && !room.playing && room.players.length > room.game.max_players && (
+                <PlayerPicker code={room.code} game={room.game} players={room.players} />
+            )}
             {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
             {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
         </div>
