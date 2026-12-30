@@ -19,13 +19,11 @@ import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 import type { Penalty, RoomMatch, RoomPlayer } from '@/types/rooms';
 
-/** The Match of any Game played in a Room, told apart by its Game. */
 type AnyMatch =
     | (RoomMatch<TicTacToeBoard> & { game: 'tic-tac-toe' })
     | (RoomMatch<LowestUniqueNumberBoard> & { game: 'lowest-unique-number' });
 
 interface Room {
-    /** Where the Room's screens hear that it has changed. */
     channel: string;
     code: string;
     link: string;
@@ -35,23 +33,19 @@ interface Room {
     /** The seconds each Turn or Round gets, and what running out of them costs. */
     time_limit: number;
     penalty: Penalty;
-    /** The time limits the Host can choose from. */
     time_limits: number[];
     /** The Join Requests, which only the Host is sent. */
     requests: { id: number; nickname: string }[];
-    /** True while a Match is being played. */
     playing: boolean;
     /** The latest Match, to those who played in it. */
     match: AnyMatch | null;
     /** Why the Host can't start yet, or null. */
     start_refusal: string | null;
-    /** True while the Hub's Live Now list may show the Room. */
     listed: boolean;
     /** What the Host can switch the Room to, or null for anyone else and during a Match. */
     games: Game[] | null;
 }
 
-/** A Room: its Lobby between Matches, and the Match while one is on. */
 export default function Show({ room }: { room: Room }) {
     // Keeps checking in from a background tab, so that the Player still counts as there.
     useUpdates(room.channel, { only: ['room'] }, 1500);
@@ -133,7 +127,7 @@ export default function Show({ room }: { room: Room }) {
     );
 }
 
-/** The board of the Match's Game, and whether you are already out of it, leaving or not. */
+/** `out` is true when leaving would lose nothing more, as you are out of the Match already. */
 function played(code: string, match: AnyMatch, onLeaveResult: () => void) {
     if (match.game === 'lowest-unique-number') {
         const me = match.players.find((player) => player.you);

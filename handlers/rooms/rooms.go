@@ -31,9 +31,7 @@ func (f *NewRoom) Rules(r *web.Request) (validation.Rules, error) {
 	), nil
 }
 
-// roomView is the room prop of the Room's page.
 type roomView struct {
-	// Channel is where the Room's screens hear that it has changed, with sockets on.
 	Channel  string       `json:"channel"`
 	Code     string       `json:"code"`
 	Link     string       `json:"link"`
@@ -41,20 +39,17 @@ type roomView struct {
 	Capacity int          `json:"capacity"`
 	Players  []roomPlayer `json:"players"`
 	// TimeLimit is the seconds each Turn or Round gets, and Penalty what running out costs.
-	TimeLimit int           `json:"time_limit"`
-	Penalty   games.Penalty `json:"penalty"`
-	// TimeLimits are those the Host can choose from.
-	TimeLimits []int `json:"time_limits"`
+	TimeLimit  int           `json:"time_limit"`
+	Penalty    games.Penalty `json:"penalty"`
+	TimeLimits []int         `json:"time_limits"`
 	// Requests are the Join Requests, which only the Host is shown.
 	Requests []joinRequest `json:"requests"`
-	// Playing is true while a Match is being played.
-	Playing bool `json:"playing"`
+	Playing  bool          `json:"playing"`
 	// Match is the latest Match, to those who played in it.
 	Match *roomMatch `json:"match"`
 	// StartRefusal tells the Host why they can't start yet, or is nil.
 	StartRefusal *actions.Refusal `json:"start_refusal"`
-	// Listed is true while the Hub's Live Now list may show the Room.
-	Listed bool `json:"listed"`
+	Listed       bool             `json:"listed"`
 	// Games are what the Host can switch the Room to, or nil for anyone else and during a Match.
 	Games games.Catalog `json:"games"`
 }
@@ -122,7 +117,6 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("rooms.show", room.Code)
 }
 
-// Show is the Room to the Players in it, and the way in to everyone else.
 func Show(r *web.Request) *web.Response {
 	room, member, err := actions.FindRoom(r, r.PathValue("code"))
 	if err != nil {
@@ -143,8 +137,6 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("rooms/Show", inertia.Props{"room": view})
 }
 
-// outside is the Room to a Player who isn't in it: the wait for the Host to answer
-// their Join Request, or else the way in.
 func outside(r *web.Request, room models.Room, game games.Game, player actions.Player) *web.Response {
 	place, err := actions.PlaceIn(r, room, player)
 	if err != nil {
@@ -171,8 +163,8 @@ func outside(r *web.Request, room models.Room, game games.Game, player actions.P
 	})
 }
 
-// Waiting is the wait for the Host to answer the Join Request that is place. The page
-// reaches the Room by what is in props: its code, or its ID for one not to learn the code.
+// props says how the page reaches the Room: by its code, or by its ID for one who is not to
+// learn the code.
 func Waiting(room models.Room, game games.Game, place models.RoomPlayer, props inertia.Props) *web.Response {
 	props["channel"] = events.RoomChannel(room.ID)
 	props["game"] = game
@@ -181,7 +173,6 @@ func Waiting(room models.Room, game games.Game, place models.RoomPlayer, props i
 	return inertia.Render("rooms/Waiting", props)
 }
 
-// TurnedAway sends a Player who can't get into a Room back to the Hub, saying why.
 func TurnedAway(err error) *web.Response {
 	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
 		return web.RedirectRoute("home").WithError("code", refusal.Error())
@@ -190,8 +181,6 @@ func TurnedAway(err error) *web.Response {
 	return web.Fail(err)
 }
 
-// Answer takes a Player who asked for a change to room back to it, or says on field why
-// the change was refused.
 func Answer(room models.Room, field string, err error) *web.Response {
 	if err != nil {
 		return Refused(field, err)
@@ -200,7 +189,6 @@ func Answer(room models.Room, field string, err error) *web.Response {
 	return web.RedirectRoute("rooms.show", room.Code)
 }
 
-// Refused says on field why the Player was refused, and fails with any other error.
 func Refused(field string, err error) *web.Response {
 	if refusal, ok := errors.AsType[actions.Refusal](err); ok {
 		return web.Invalid(field, refusal.Error())

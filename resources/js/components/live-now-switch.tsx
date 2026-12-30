@@ -2,7 +2,6 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { setLiveNowShown, useLiveNowShown } from '@/hooks/use-live-now';
 
-/** Hides or shows what is being played, and its results. */
 export function LiveNowSwitch() {
     const shown = useLiveNowShown();
 

@@ -18,18 +18,16 @@ const (
 	NoMatchToAsk Refusal = "This Room has no Match running, so it can't be asked into from here."
 )
 
-// LiveMatch is a running Match that the Live Now list shows.
 type LiveMatch struct {
 	Room models.Room
-	// Members are those in the Room, who need not all be playing.
+	// Members can include some who are not playing.
 	Members []models.RoomPlayer
-	// Match has its Players in the order of their seats.
+	// Match has its Players in seat order.
 	Match   models.Match
 	Summary games.Summary
-	// Wins is how often each seat has won at the Game in the Room, if the Summary
-	// calls for it.
+	// Wins is nil unless the Summary calls for it.
 	Wins map[int]int
-	// Yours is what the Player asking is to the Room, if they are in it or waiting to be.
+	// Yours is empty unless the Player asking is in the Room or waiting to be.
 	Yours models.RoomPlayerStatus
 }
 
@@ -54,7 +52,6 @@ func (m LiveMatch) Score(seat int) *int {
 	return nil
 }
 
-// LiveNow lists the Matches being played in the Rooms that are shown, to player.
 func LiveNow(ctx context.Context, player Player) ([]LiveMatch, error) {
 	rooms, err := model.Query[models.Room]().
 		WhereNull("closed_at").
@@ -117,8 +114,6 @@ func liveMatch(ctx context.Context, room models.Room, match models.Match) (LiveM
 	return live, err
 }
 
-// roomWins counts, for each seat of a Room's Match, the Matches of its Game that the
-// Player there has won in that Room.
 func roomWins(ctx context.Context, match models.Match) (map[int]int, error) {
 	finished, err := model.Query[models.Match]().
 		WhereEq("room_id", *match.RoomID).
@@ -145,7 +140,6 @@ func roomWins(ctx context.Context, match models.Match) (map[int]int, error) {
 	return wins, nil
 }
 
-// SetListed has the Host put the Room on the Live Now list, or hide it from it.
 func SetListed(ctx context.Context, room models.Room, host Player, listed bool) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, _, err := lockForHost(ctx, room, host, HostLists)
@@ -166,9 +160,8 @@ func SetListed(ctx context.Context, room models.Room, host Player, listed bool) 
 	return nil
 }
 
-// AskFromList makes a Join Request from the Live Now list, whose Players don't have
-// the code: unlike [JoinRoom] it never lets one straight in. One who is in the Room,
-// or waiting to be, is left as they are.
+// The list's Players don't have the code, so unlike [JoinRoom] this never lets one
+// straight in.
 func AskFromList(ctx context.Context, room models.Room, player Player) error {
 	if err := bringUpToDate(ctx, &room); err != nil {
 		return err
@@ -189,8 +182,7 @@ func AskFromList(ctx context.Context, room models.Room, player Player) error {
 	})
 }
 
-// CheckRequest is what a Player who asked to join from the Live Now list does while
-// they wait. It checks them in and returns what they are to the Room by now.
+// CheckRequest also checks the Player in, so that their request doesn't lapse.
 func CheckRequest(ctx context.Context, room models.Room, player Player) (models.RoomPlayerStatus, error) {
 	if err := bringUpToDate(ctx, &room); err != nil {
 		return "", err

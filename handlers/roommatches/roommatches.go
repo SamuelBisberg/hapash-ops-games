@@ -8,7 +8,6 @@ import (
 	"app/handlers/rooms"
 )
 
-// Store starts a Match.
 func Store(r *web.Request) *web.Response {
 	room, _, err := actions.FindRoom(r, r.PathValue("code"))
 	if err != nil {

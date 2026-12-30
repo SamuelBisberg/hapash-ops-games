@@ -15,9 +15,8 @@ import (
 // Hub's check in a background tab, to as seldom as every 10 minutes.
 const announcedFor = 15 * time.Minute
 
-// ResultsToAnnounce lists the Matches whose results the Hub announces, the first to end
-// first, each with its Players. A Room keeps to itself the results of the Matches that
-// ended while it was hidden, and, for as long as it is hidden, all the others.
+// A Room keeps to itself the results of the Matches that ended while it was hidden, and,
+// for as long as it is hidden, all the others.
 func ResultsToAnnounce(ctx context.Context) ([]models.Match, error) {
 	finished, err := model.Query[models.Match]().
 		WhereEq("status", models.MatchFinished).

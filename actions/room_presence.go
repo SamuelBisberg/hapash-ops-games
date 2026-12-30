@@ -19,7 +19,6 @@ import (
 // minute in a background tab.
 const goneAfter = 2 * time.Minute
 
-// A Room closes once no Player has done anything for this long.
 const closesAfter = time.Hour
 
 // bringUpToDate applies what has fallen due in a Room since it was last looked at.
@@ -63,8 +62,6 @@ func bringUpToDate(ctx context.Context, room *models.Room) error {
 	return nil
 }
 
-// checkIn notes that the browser of a Player who is in room, or waiting to be, was
-// just here. It returns which of the two they are, or "" for neither.
 func checkIn(ctx context.Context, room models.Room, player Player) (models.RoomPlayerStatus, error) {
 	place, err := placeOf(room, player).WhereIn("status", inOrWaiting).First(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -88,7 +85,7 @@ func noteActivity(ctx context.Context, room *models.Room) error {
 	return nil
 }
 
-// LeaveRoom takes the Player out of room, or drops their Join Request.
+// LeaveRoom also drops a Join Request.
 func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := lockRoom(ctx, room.ID)
@@ -105,8 +102,6 @@ func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
 	return nil
 }
 
-// RemoveFromRoom has the Host put the Player whose place has this ID out of the Room,
-// for good. It returns [HostRemoves] to anyone else.
 func RemoveFromRoom(ctx context.Context, room models.Room, host Player, placeID int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, _, err := lockForHost(ctx, room, host, HostRemoves)
@@ -125,7 +120,6 @@ func RemoveFromRoom(ctx context.Context, room models.Room, host Player, placeID 
 	return nil
 }
 
-// refuseRemoved returns [RemovedPlayer] for someone the Host has removed from room.
 func refuseRemoved(ctx context.Context, room models.Room, player Player) error {
 	removed, err := placeOf(room, player).WhereEq("status", models.RoomRemoved).Exists(ctx)
 	if err != nil {
@@ -138,8 +132,7 @@ func refuseRemoved(ctx context.Context, room models.Room, player Player) error {
 	return nil
 }
 
-// takeOut gives the places that which finds in room, which is locked, the status of
-// those who have gone, and then brings the running Match up to date.
+// The Room must be locked. The Host role and the running Match follow from who is left.
 func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models.RoomPlayer], status models.RoomPlayerStatus) error {
 	taken, err := which.Update(ctx, db.Values{"status": status})
 	if err != nil {
@@ -159,9 +152,7 @@ func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models
 	return roomChanged(ctx, room.ID)
 }
 
-// passOnHost makes the Player longest in the Room its Host, if the Host isn't in it.
-// An empty Room keeps its last one until someone comes in, and the Join Requests to it
-// lapse. It reports whether that changed anything.
+// An empty Room keeps its last Host until someone comes in, as the Join Requests to it lapse.
 func passOnHost(ctx context.Context, room *models.Room) (changed bool, err error) {
 	present, err := RoomPlayers(ctx, *room)
 	if err != nil {

@@ -95,7 +95,6 @@ function Prompt({ board, mine }: { board: LowestUniqueNumberBoard; mine?: Lowest
     return `You picked ${board.pick}. Waiting for ${waiting} more.`;
 }
 
-/** Who scored in the Round that just ended. */
 function LastRound({ match: { board, players } }: { match: RoomMatch<LowestUniqueNumberBoard> }) {
     const last = board.history.at(-1);
     if (!last) {

@@ -13,21 +13,18 @@ import (
 // nothing that only those in its Room may see, its code above all.
 type liveMatch struct {
 	// Room is the Room's ID, which asking to join it goes by.
-	Room     int64        `json:"room"`
-	Game     string       `json:"game"`
-	Progress string       `json:"progress"`
-	Players  []livePlayer `json:"players"`
-	Full     bool         `json:"full"`
-	// Yours is what the Player is to the Room, if they are in it or waiting to be.
-	Yours models.RoomPlayerStatus `json:"yours"`
+	Room     int64                   `json:"room"`
+	Game     string                  `json:"game"`
+	Progress string                  `json:"progress"`
+	Players  []livePlayer            `json:"players"`
+	Full     bool                    `json:"full"`
+	Yours    models.RoomPlayerStatus `json:"yours"`
 }
 
 type livePlayer struct {
 	Nickname *string `json:"nickname"`
-	// Score is their points in the Match if they lead it, or their wins in the Room
-	// for a Game that keeps none, and otherwise nil.
-	Score *int `json:"score"`
-	Leads bool `json:"leads"`
+	Score    *int    `json:"score"`
+	Leads    bool    `json:"leads"`
 }
 
 func Show(r *web.Request) *web.Response {

@@ -52,7 +52,6 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("MemoryMatch", inertia.Props{"match": shown})
 }
 
-// Store starts a new Match.
 func Store(r *web.Request) *web.Response {
 	game, ok := services.From(r).OfferedGames().Find(games.MemoryMatch)
 	if !ok || !game.Playable {

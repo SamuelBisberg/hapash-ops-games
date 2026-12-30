@@ -21,7 +21,6 @@ interface Props {
     losesTheMatch: boolean;
 }
 
-/** The Host's way to put a Player out of the Room, which they are asked to confirm. */
 export function RemovePlayerButton({ code, player, losesTheMatch }: Props) {
     return (
         <Dialog>

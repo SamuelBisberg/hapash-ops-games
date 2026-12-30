@@ -17,7 +17,6 @@ const (
 	MatchAbandoned MatchStatus = "abandoned"
 )
 
-// Match is one play of a Game from start to result.
 type Match struct {
 	ID int64 `json:"id"`
 	// RoomID is nil for a Single-player Match.

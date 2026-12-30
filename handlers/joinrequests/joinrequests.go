@@ -14,12 +14,10 @@ import (
 	"app/models"
 )
 
-// Update accepts a Join Request.
 func Update(r *web.Request) *web.Response {
 	return answer(r, actions.AcceptJoinRequest)
 }
 
-// Destroy declines one.
 func Destroy(r *web.Request) *web.Response {
 	return answer(r, actions.DeclineJoinRequest)
 }

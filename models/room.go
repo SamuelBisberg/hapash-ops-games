@@ -29,7 +29,6 @@ type Room struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// HostedBy reports whether seated is the Host's place.
 func (r Room) HostedBy(seated RoomPlayer) bool {
 	return r.HostID != nil && *r.HostID == seated.ID
 }
@@ -48,7 +47,6 @@ const (
 	RoomRemoved RoomPlayerStatus = "removed"
 )
 
-// RoomPlayer is one Player's place in one Room.
 type RoomPlayer struct {
 	ID       int64            `json:"id"`
 	RoomID   int64            `json:"room_id"`
@@ -58,9 +56,8 @@ type RoomPlayer struct {
 	Status   RoomPlayerStatus `json:"status"`
 	Ready    bool             `json:"ready" db:",default"`
 	// Picked is true for those the Host picked to play the next Match.
-	Picked   bool      `json:"-" db:",default"`
-	JoinedAt time.Time `json:"joined_at"`
-	// LastSeenAt is when their browser last checked in.
+	Picked     bool      `json:"-" db:",default"`
+	JoinedAt   time.Time `json:"joined_at"`
 	LastSeenAt time.Time `json:"last_seen_at"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`

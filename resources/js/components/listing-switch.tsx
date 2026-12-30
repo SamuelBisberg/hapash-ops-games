@@ -11,7 +11,6 @@ interface Props {
     editable: boolean;
 }
 
-/** Whether the Hub's Live Now list shows the Room. */
 export function ListingSwitch({ code, listed, editable }: Props) {
     const { errors } = usePage().props;
     const [sending, setSending] = useState(false);

@@ -62,7 +62,6 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("live.join-request", room.ID)
 }
 
-// Show is the wait for the Host's answer, and leads on from it once there is one.
 func Show(r *web.Request) *web.Response {
 	room, err := model.Query[models.Room]().FromRoute(r, "room")
 	if err != nil {
@@ -100,7 +99,6 @@ func Show(r *web.Request) *web.Response {
 	}
 }
 
-// Destroy cancels the request.
 func Destroy(r *web.Request) *web.Response {
 	room, err := model.Query[models.Room]().FromRoute(r, "room")
 	if err != nil {

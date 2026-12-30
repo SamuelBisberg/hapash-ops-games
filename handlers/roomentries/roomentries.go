@@ -21,7 +21,6 @@ func (f *NewRoomEntry) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Code, rule.Required).Label("Room code"))
 }
 
-// Store puts a Player with a Nickname straight into the Room, and asks anyone else for one.
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[NewRoomEntry]()
 	if err != nil {

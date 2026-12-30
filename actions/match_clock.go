@@ -17,15 +17,12 @@ import (
 	"app/support/games"
 )
 
-// departure is a seat whose Player is no longer in the Room, and when they went.
 type departure struct {
 	seat int
 	at   time.Time
 }
 
-// settleMatch applies what has happened to the running Match of a Room, which is locked,
-// since it was last looked at: time limits that ran out, and Players who have gone. It
-// reports whether that changed the Match.
+// The Room must be locked. changed reports whether the Match moved on.
 func settleMatch(ctx context.Context, room models.Room) (changed bool, err error) {
 	match, err := model.Query[models.Match]().
 		WhereEq("room_id", room.ID).
@@ -79,7 +76,6 @@ func settleMatch(ctx context.Context, room models.Room) (changed bool, err error
 	return true, saveState(ctx, &match, state)
 }
 
-// departures lists the seats whose Players aren't in the Room, the first to go first.
 func departures(seated []models.MatchPlayer, places []models.RoomPlayer, now time.Time) []departure {
 	var gone []departure
 	for _, s := range seated {
@@ -102,9 +98,8 @@ func departures(seated []models.MatchPlayer, places []models.RoomPlayer, now tim
 	return gone
 }
 
-// runOut applies the time limits that had run out by until, and reports whether that
-// ended the Match. Each Turn or Round starts when the last one's time ended, however long
-// it is before anyone looks.
+// Each Turn or Round starts when the last one's time ended, however long it is before anyone
+// looks. ended reports whether this ended the Match.
 func runOut(state games.State, match *models.Match, until time.Time) (ended bool) {
 	for state.Results() == nil && match.Deadline != nil && !match.Deadline.After(until) {
 		state.Expire(*match.Penalty)

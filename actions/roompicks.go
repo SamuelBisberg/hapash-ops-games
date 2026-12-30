@@ -76,14 +76,11 @@ func longestWaiting(ctx context.Context, room models.Room, members []models.Room
 	return queue, nil
 }
 
-// stillSeated reports whether the Player of place has a seat at match that is still theirs.
-// One who has come into the Room since it started has none: leaving gave up any they had.
+// Leaving gave up any seat, so one who has come into the Room since match started has none.
 func stillSeated(place models.RoomPlayer, match models.Match) bool {
 	return !place.JoinedAt.After(match.StartedAt) && slices.ContainsFunc(match.Players, playerOf(place).Sat)
 }
 
-// PickPlayers has the Host choose who plays the next Match, in a Room with more members
-// than its Game takes. places are the IDs of the places of those picked.
 func PickPlayers(ctx context.Context, room models.Room, player Player, places []int64) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, members, err := lockForNextMatch(ctx, room, player, HostPicks)

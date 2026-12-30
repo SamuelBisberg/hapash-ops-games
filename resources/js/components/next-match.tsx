@@ -6,7 +6,6 @@ import { Spinner } from '@/components/ui/spinner';
 
 interface Props {
     code: string;
-    /** True while a Match is being played. */
     playing: boolean;
     me: { host: boolean; ready: boolean; plays: boolean };
     /** Why the Host can't start yet, or null. */

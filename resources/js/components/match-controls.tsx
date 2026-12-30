@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
-/** Returns what sends a choice in the Room's Match, one at a time, with the Turn or Round it was made in. */
+/** Sends one choice at a time, naming the Turn or Round, so that a late one doesn't count for the next. */
 export function useChoose(code: string, step: number) {
     const [choosing, setChoosing] = useState(false);
 
@@ -21,7 +21,6 @@ export function useChoose(code: string, step: number) {
     };
 }
 
-/** Why the server refused the last choice. */
 export function ChoiceRefusal() {
     const { choice: refusal } = usePage().props.errors;
 
@@ -34,7 +33,6 @@ export function ChoiceRefusal() {
     );
 }
 
-/** The way off a result, which stays up until it is pressed. */
 export function BackToLobby({ onClick }: { onClick: () => void }) {
     return <Button onClick={onClick}>Back to Lobby</Button>;
 }

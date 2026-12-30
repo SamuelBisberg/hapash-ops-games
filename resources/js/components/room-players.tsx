@@ -8,7 +8,6 @@ interface Props {
     code: string;
     players: RoomPlayer[];
     capacity: number;
-    /** True while a Match is being played. */
     playing: boolean;
     /** True when the one looking is the Host, who can remove the others. */
     host: boolean;
@@ -16,7 +15,6 @@ interface Props {
     className?: string;
 }
 
-/** Everyone in the Room, and what each is to the Match being played or the next one. */
 export function RoomPlayers({ code, players, capacity, playing, host, size, className }: Props) {
     return (
         <Card size={size} className={className}>

@@ -1,4 +1,3 @@
-/** Tells those at a Match who else is in the Room, and whether they play the next one. */
 export function Newcomers({
     players,
 }: {

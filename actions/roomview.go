@@ -11,12 +11,10 @@ import (
 	"app/support/games"
 )
 
-// RoomView is how a Room stands to one of the Players in it.
 type RoomView struct {
 	Members []RoomMember
-	// Playing is true while a Match is being played.
 	Playing bool
-	// Match is the latest Match, or nil if the Player didn't play in it.
+	// Match is nil if the Player didn't play in the latest one.
 	Match *MatchSeat
 	// Requests, Games and StartRefusal are for the Host alone, and the last two only
 	// between Matches.
@@ -25,29 +23,24 @@ type RoomView struct {
 	StartRefusal *Refusal
 }
 
-// RoomMember is one of those in a Room.
 type RoomMember struct {
 	Place models.RoomPlayer
 	Host  bool
 	You   bool
 	// Plays is false for those who sit the next Match out, as the Game takes no more.
 	Plays bool
-	// Waits is true for those who aren't in the Match being played.
 	Waits bool
 }
 
-// MatchSeat is a Match as one of those who played in it sees it.
 type MatchSeat struct {
 	Match models.Match
 	Seat  int
 	Board any
-	// Step is the Turn or Round being played.
-	Step int
-	// SecondsLeft is how long the Turn or Round still has, or nil once the Match is over.
+	Step  int
+	// SecondsLeft is nil once the Match is over.
 	SecondsLeft *float64
 }
 
-// ViewRoom is room, whose Game is game, as player sees it.
 func ViewRoom(ctx context.Context, room models.Room, game games.Game, player Player) (RoomView, error) {
 	var view RoomView
 
@@ -97,7 +90,6 @@ func ViewRoom(ctx context.Context, room models.Room, game games.Game, player Pla
 	return view, nil
 }
 
-// seatOf is match from player's seat, or nil if they have none.
 func seatOf(ctx context.Context, match models.Match, player Player) (*MatchSeat, error) {
 	mine := slices.IndexFunc(match.Players, player.Sat)
 	if mine < 0 {
