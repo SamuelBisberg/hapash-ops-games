@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 
+import { CreateRoomButton } from '@/components/create-room-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,11 +29,15 @@ export function GameCard({ game }: { game: Game }) {
             <CardContent className="mt-auto">
                 <Badge variant="secondary">{playerCount(game)}</Badge>
             </CardContent>
-            {game.playable && game.section === 'single-player' && (
+            {game.playable && (
                 <CardFooter>
-                    <Button asChild>
-                        <Link href={`/${game.id}`}>Play</Link>
-                    </Button>
+                    {game.section === 'multiplayer' ? (
+                        <CreateRoomButton game={game} />
+                    ) : (
+                        <Button asChild>
+                            <Link href={`/${game.id}`}>Play</Link>
+                        </Button>
+                    )}
                 </CardFooter>
             )}
         </Card>

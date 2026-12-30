@@ -16,16 +16,18 @@ import (
 	"app/models"
 	"app/services"
 	"app/support/games"
-	"app/support/guest"
 )
 
 // CurrentMatchPlayer is the Player making the request, as they would sit down to a Match.
 func CurrentMatchPlayer(r *web.Request) models.MatchPlayer {
-	if user := models.CurrentUser(r); user != nil {
-		return models.MatchPlayer{UserID: &user.ID, Nickname: &user.Name}
+	player := CurrentPlayer(r)
+	seated := models.MatchPlayer{UserID: player.UserID, GuestKey: player.GuestKey}
+	// A Guest is never asked for a Nickname to play alone.
+	if player.UserID != nil {
+		seated.Nickname = &player.Nickname
 	}
 
-	return models.MatchPlayer{GuestKey: new(guest.Key(r))}
+	return seated
 }
 
 // CurrentSoloMatch returns the Single-player Match that player is at: the latest they

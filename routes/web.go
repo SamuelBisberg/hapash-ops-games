@@ -18,6 +18,9 @@ import (
 	"app/handlers/passwords"
 	"app/handlers/profiles"
 	"app/handlers/registrations"
+	"app/handlers/roomentries"
+	"app/handlers/roomplayers"
+	"app/handlers/rooms"
 	"app/handlers/sessions"
 	"app/handlers/socialregistrations"
 	"app/handlers/socialsessions"
@@ -25,6 +28,11 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", hub.Show).Name("home")
+
+	route.Post("/room-entries", roomentries.Store).Name("rooms.entries.store")
+	route.Post("/rooms", rooms.Store).Name("rooms.store")
+	route.Get("/rooms/{code}", rooms.Show).Name("rooms.show").WithHead(head.Head{Title: "Room"})
+	route.Post("/rooms/{code}/players", roomplayers.Store).Name("rooms.players.store")
 
 	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
 	route.Post("/memory-match", memorymatches.Store)
