@@ -12,7 +12,10 @@ export function AccountControls({ user }: { user: User }) {
 
     useEffect(() => {
         const openOnShortcut = (event: KeyboardEvent) => {
-            if (event.key === ',' && (event.ctrlKey || event.metaKey)) {
+            // Layouts such as Hebrew type another character on the comma key, so the key's place counts too.
+            const comma = event.key === ',' || event.code === 'Comma';
+
+            if (comma && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
                 setSettingsOpen(true);
             }

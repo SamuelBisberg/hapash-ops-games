@@ -32,3 +32,5 @@ For later tickets:
 - **Tests:** `signup(url.Values{...})` in `tests/feature/signup_test.go` builds a valid signup form. `client.ActingAs(&user)` returns a new client, so chain from it.
 
 Not met by this ticket, and needs a decision: **the app only works over HTTPS or on localhost.** History encryption needs the browser's `crypto.subtle`. Checked over plain HTTP on another hostname: every Inertia visit fails with "Unable to encrypt history", so links and forms do nothing.
+
+Since the code review: `rules.FailedUserWrite` is now `rules.UserWriteError`, which returns an error for `web.Fail`, and `NewPassword` moved to `rules/password.go`. The HTTPS decision is made: history encryption stays on, and `.env.example` says so next to `APP_URL`.

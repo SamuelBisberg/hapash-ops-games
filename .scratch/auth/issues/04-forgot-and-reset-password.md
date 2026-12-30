@@ -25,3 +25,5 @@ For later tickets:
 - **Status messages:** flash `status` with `inertia.Flash` and show it with `components/status-alert.tsx` (`StatusAlert`). The login page already does.
 - **Model:** `models.User` now has `MailAddress()`.
 - **Not verified:** that a reset gives a password to an Account without one (spec story 27), as passwords aren't optional yet (09).
+
+Since the code review: the reset is `actions.ResetPassword`. For an Account whose email was never confirmed it also removes the provider link, marks the email confirmed, and says so in the status message if there was a link. See ADR 0001.

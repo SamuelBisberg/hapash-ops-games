@@ -5,13 +5,15 @@ import (
 	"errors"
 	"net/http"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/auth/social"
+	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/support/signin"
 )
 
-// Create sends the Guest to the provider.
 func Create(r *web.Request) *web.Response {
 	provider, ok := offeredProvider(r)
 	if !ok {
@@ -21,7 +23,6 @@ func Create(r *web.Request) *web.Response {
 	return social.Redirect(r, provider)
 }
 
-// Store receives the Guest back from the provider.
 func Store(r *web.Request) *web.Response {
 	provider, ok := offeredProvider(r)
 	if !ok {
@@ -37,11 +38,19 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	profile := signin.ProfileOf(given)
-	if answer := signin.Answer(r, profile); answer != nil {
-		return answer
+	found, err := actions.LogInToExistingAccount(r, profile)
+	switch {
+	case errors.Is(err, signin.ErrUnconfirmedEmail):
+		inertia.Flash(r, "error", "Your email address isn't confirmed with that provider, so we can't sign you in with it.")
+
+		return web.RedirectRoute("login")
+	case err != nil:
+		return web.Fail(err)
+	case found:
+		return auth.RedirectIntendedRoute("home")
 	}
 
-	signin.Hold(r, profile)
+	signin.HoldPending(r, profile)
 
 	return web.RedirectRoute("register.social")
 }
@@ -49,5 +58,5 @@ func Store(r *web.Request) *web.Response {
 func offeredProvider(r *web.Request) (social.Provider, bool) {
 	provider := social.Provider(r.PathValue("provider"))
 
-	return provider, signin.On(r, provider)
+	return provider, signin.IsOn(r, provider)
 }

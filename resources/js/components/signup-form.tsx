@@ -1,5 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
+import { AuthHeading } from '@/components/auth-heading';
+import { PasswordFields } from '@/components/password-fields';
 import { SocialButtons } from '@/components/social-buttons';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -17,12 +19,9 @@ export function SignupForm({ providers }: { providers: SocialProvider[] }) {
         >
             {({ errors, processing }) => (
                 <FieldGroup>
-                    <div className="flex flex-col items-center gap-2 text-center">
-                        <h1 className="text-2xl font-bold">Create your account</h1>
-                        <p className="text-sm text-balance text-muted-foreground">
-                            Keep your Nickname, stats and leaderboard places
-                        </p>
-                    </div>
+                    <AuthHeading title="Create your Account">
+                        Keep your Nickname, stats and leaderboard places
+                    </AuthHeading>
                     <Field data-invalid={!!errors.name}>
                         <FieldLabel htmlFor="name">Nickname</FieldLabel>
                         <Input
@@ -49,34 +48,7 @@ export function SignupForm({ providers }: { providers: SocialProvider[] }) {
                         />
                         <FieldError>{errors.email}</FieldError>
                     </Field>
-                    <Field data-invalid={!!errors.password}>
-                        <div className="grid grid-cols-2 gap-4">
-                            <Field>
-                                <FieldLabel htmlFor="password">Password</FieldLabel>
-                                <Input
-                                    id="password"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    aria-invalid={!!errors.password}
-                                />
-                            </Field>
-                            <Field>
-                                <FieldLabel htmlFor="password_confirmation">Confirm Password</FieldLabel>
-                                <Input
-                                    id="password_confirmation"
-                                    name="password_confirmation"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    aria-invalid={!!errors.password}
-                                />
-                            </Field>
-                        </div>
-                        <FieldDescription>Must be at least 8 characters long.</FieldDescription>
-                        <FieldError>{errors.password}</FieldError>
-                    </Field>
+                    <PasswordFields label="Password" error={errors.password} />
                     <Field>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner data-icon="inline-start" />}
@@ -85,7 +57,7 @@ export function SignupForm({ providers }: { providers: SocialProvider[] }) {
                     </Field>
                     <SocialButtons providers={providers} />
                     <FieldDescription className="text-center">
-                        Already have an account? <Link href="/login">Log in</Link>
+                        Already have an Account? <Link href="/login">Log in</Link>
                     </FieldDescription>
                 </FieldGroup>
             )}

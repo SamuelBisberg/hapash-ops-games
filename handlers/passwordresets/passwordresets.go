@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/rules"
 )
@@ -46,11 +47,17 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := auth.ResetPassword[models.User](r, form.Email, form.Token, form.Password); err != nil {
+	unlinked, err := actions.ResetPassword(r, form.Email, form.Token, form.Password)
+	if err != nil {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "status", "Your password has been reset. Log in with your new one.")
+	status := "Your password has been reset. Log in with your new one."
+	if unlinked {
+		status += " Your email address had never been confirmed on this Account, so we also removed " +
+			"the social sign-in that was linked to it."
+	}
+	inertia.Flash(r, "status", status)
 
 	return web.RedirectRoute("login")
 }

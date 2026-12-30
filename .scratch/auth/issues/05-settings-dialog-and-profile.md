@@ -29,3 +29,5 @@ For later tickets:
 - **Rules:** `rules.FailedUserWrite` now takes the same owner as `Nickname` and `Email`. "Log in instead." is added to the email message only when there is no owner.
 
 Not verified: the shortcut is matched on the typed character, so on a keyboard layout whose comma key types something else (Hebrew, for one) `Ctrl/Cmd` + that key does nothing. It was tried on a US layout only.
+
+Since the code review: a new form in the dialog uses `settings/settings-form.tsx` (`SettingsForm`), which draws the submit button and the confirmation. `rules.FailedUserWrite` is now `rules.UserWriteError`. The shortcut also matches the comma key's place (`event.code`), so it works on a Hebrew layout.

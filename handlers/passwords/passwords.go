@@ -21,7 +21,7 @@ func (f *Password) Rules(r *web.Request) (validation.Rules, error) {
 	hasPassword := models.CurrentUser(r).HasPassword()
 
 	return validation.For(f,
-		rule.Field(&f.CurrentPassword, rule.When(hasPassword, rule.Required, auth.CurrentPassword)),
+		rule.Field(&f.CurrentPassword, rule.When(hasPassword, rule.Required, rules.CurrentPassword(r))),
 		rules.NewPassword(&f.Password),
 	), nil
 }

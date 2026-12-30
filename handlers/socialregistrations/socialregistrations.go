@@ -3,12 +3,14 @@
 package socialregistrations
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/rules"
 	"app/support/signin"
@@ -38,8 +40,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	// An Account may have appeared since the Player came back from the provider...
-	if answer := signin.Answer(r, profile); answer != nil {
-		return answer
+	found, err := actions.LogInToExistingAccount(r, profile)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if found {
+		return auth.RedirectIntendedRoute("home")
 	}
 
 	form, err := r.Validate[ChosenNickname]()
@@ -56,8 +62,12 @@ func Store(r *web.Request) *web.Response {
 		ProviderID:      &profile.ID,
 	}
 	if err := model.Create(r, &user); err != nil {
-		return rules.FailedUserWrite(err, nil)
+		return web.Fail(rules.UserWriteError(err, nil))
 	}
 
-	return signin.LogIn(r, &user)
+	if err := actions.LogInFromProvider(r, &user); err != nil {
+		return web.Fail(err)
+	}
+
+	return auth.RedirectIntendedRoute("home")
 }

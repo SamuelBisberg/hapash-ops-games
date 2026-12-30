@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"maps"
 	"net/url"
 	"strings"
 	"testing"
@@ -20,9 +21,7 @@ func signup(with url.Values) url.Values {
 		"password_confirmation": {"correct-horse"},
 	}
 
-	for field, value := range with {
-		form[field] = value
-	}
+	maps.Copy(form, with)
 
 	return form
 }

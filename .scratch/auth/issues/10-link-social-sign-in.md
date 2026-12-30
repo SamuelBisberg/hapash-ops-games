@@ -25,3 +25,5 @@ For later tickets:
 - **Message:** flashed as `notice` and shown by `AppLayout`. It sends the Player to Settings, Security to set a password (ticket 11).
 
 Not verified: no sign-in against the real providers. The Account keeps the Nickname its previous holder chose.
+
+Since the code review: the linking is in `actions/accounts.go`, and `AsLoaded` and `Users` are in `models/user.go`. A new way of signing in must be removed by `actions.claim`, which linking and password reset share.

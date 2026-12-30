@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
-	"app/support/signin"
+	"app/rules"
 )
 
 // Deletion is confirmed with the password, or with the Nickname when the Account has none.
@@ -24,7 +24,7 @@ func (f *Deletion) Rules(r *web.Request) (validation.Rules, error) {
 	user := models.CurrentUser(r)
 
 	return validation.For(f,
-		rule.Field(&f.Password, rule.When(user.HasPassword(), rule.Required, auth.CurrentPassword)),
+		rule.Field(&f.Password, rule.When(user.HasPassword(), rule.Required, rules.CurrentPassword(r))),
 		rule.Field(&f.Nickname, rule.When(!user.HasPassword(), rule.Required, ownNickname(user))).Label("Nickname"),
 	), nil
 }
@@ -50,7 +50,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := signin.AsLoaded(user).Delete(r); err != nil {
+	if _, err := models.AsLoaded(user).Delete(r); err != nil {
 		return web.Fail(err)
 	}
 

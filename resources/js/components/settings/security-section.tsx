@@ -1,30 +1,23 @@
-import { Form, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { SettingsForm } from '@/components/settings/settings-form';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
 import type { User } from '@/types/inertia';
 
-/** Sets a first password, or changes the one there is. */
 export function SecuritySection({ user }: { user: User }) {
     const { has_password: hasPassword } = usePage().props.auth;
-    const [confirmation, setConfirmation] = useState('');
 
     return (
-        <Form
+        <SettingsForm
             action="/settings/password"
             method="put"
-            options={{ preserveScroll: true }}
-            disableWhileProcessing
             resetOnSuccess
             resetOnError
-            onStart={() => setConfirmation('')}
-            onSuccess={({ flash }) => setConfirmation(typeof flash.status === 'string' ? flash.status : '')}
+            submitLabel={hasPassword ? 'Change password' : 'Set password'}
         >
-            {({ errors, processing }) => (
-                <FieldGroup>
+            {(errors) => (
+                <>
                     {/* Tells a password manager whose password it is saving. */}
                     <input type="email" autoComplete="username" value={user.email} readOnly hidden />
                     {hasPassword ? (
@@ -59,7 +52,7 @@ export function SecuritySection({ user }: { user: User }) {
                         <FieldDescription>At least 8 characters. Your other devices are logged out.</FieldDescription>
                         <FieldError>{errors.password}</FieldError>
                     </Field>
-                    <Field>
+                    <Field data-invalid={!!errors.password}>
                         <FieldLabel htmlFor="security-password-confirmation">Confirm new password</FieldLabel>
                         <Input
                             id="security-password-confirmation"
@@ -67,19 +60,12 @@ export function SecuritySection({ user }: { user: User }) {
                             type="password"
                             autoComplete="new-password"
                             required
+                            minLength={8}
+                            aria-invalid={!!errors.password}
                         />
                     </Field>
-                    <Field orientation="horizontal">
-                        <Button type="submit" disabled={processing}>
-                            {processing && <Spinner data-icon="inline-start" />}
-                            {hasPassword ? 'Change password' : 'Set password'}
-                        </Button>
-                        <p role="status" className="text-muted-foreground">
-                            {confirmation}
-                        </p>
-                    </Field>
-                </FieldGroup>
+                </>
             )}
-        </Form>
+        </SettingsForm>
     );
 }

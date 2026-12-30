@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"maps"
 	"net/url"
 	"testing"
 	"time"
@@ -28,9 +29,7 @@ func login(with url.Values) url.Values {
 		"password": {"password"},
 	}
 
-	for field, value := range with {
-		form[field] = value
-	}
+	maps.Copy(form, with)
 
 	return form
 }
