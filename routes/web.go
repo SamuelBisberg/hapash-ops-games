@@ -20,6 +20,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/register", registrations.Create).Name("register").WithHead(head.Head{Title: "Sign up"})
 		route.Post("/register", registrations.Store)
+		route.Get("/login", sessions.Create).Name("login").WithHead(head.Head{Title: "Log in"})
+		route.Post("/login", sessions.Store)
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
