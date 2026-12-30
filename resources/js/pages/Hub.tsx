@@ -1,13 +1,18 @@
 import { GameCard } from '@/components/game-card';
+import { LiveNow } from '@/components/live-now';
+import { useLiveView } from '@/hooks/use-live-view';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
+import type { LiveMatch } from '@/types/live';
 
 const sections: { id: Game['section']; title: string }[] = [
     { id: 'single-player', title: 'Single-player' },
     { id: 'multiplayer', title: 'Multiplayer' },
 ];
 
-export default function Hub({ games }: { games: Game[] }) {
+export default function Hub({ games, live }: { games: Game[]; live: LiveMatch[] }) {
+    const showLive = useLiveView();
+
     return (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
             {sections.map(({ id, title }) => (
@@ -26,6 +31,7 @@ export default function Hub({ games }: { games: Game[] }) {
                     </ul>
                 </section>
             ))}
+            {showLive && <LiveNow matches={live} />}
         </div>
     );
 }

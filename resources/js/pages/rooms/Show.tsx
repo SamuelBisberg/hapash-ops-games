@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
+import { ListingSwitch } from '@/components/listing-switch';
 import { NextMatch } from '@/components/next-match';
 import { Newcomers } from '@/components/newcomers';
 import { RemovePlayerButton } from '@/components/remove-player-button';
@@ -41,6 +42,8 @@ interface Room {
     match: RoomMatch<TicTacToeBoard> | null;
     /** Why the Host can't start yet, or null. */
     start_refusal: string | null;
+    /** True while the Hub's Live Now list may show the Room. */
+    listed: boolean;
 }
 
 /** A Room: its Lobby between Matches, and the Match while one is on. */
@@ -77,6 +80,7 @@ export default function Show({ room }: { room: Room }) {
                         {room.code}
                     </p>
                     <InviteLink link={room.link} />
+                    <ListingSwitch code={room.code} listed={room.listed} editable={Boolean(me?.host)} />
                 </CardContent>
             </Card>
             <JoinRequests code={room.code} requests={room.requests} />

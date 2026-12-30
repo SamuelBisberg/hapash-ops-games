@@ -20,9 +20,21 @@ type State interface {
 	// View is what the seat may see.
 	View(seat int) any
 	// Summary is what anyone may see, such as in a list of the running Matches.
-	Summary() any
+	Summary() Summary
 	// Results is nil until the Match is over.
 	Results() []Result
+}
+
+// Summary is how a running Match stands, as far as anyone may know.
+type Summary struct {
+	// Progress is how far the Match has got, in words, such as "Round 2 of 5".
+	Progress string
+	// RoomWins is true for a Game whose Matches keep no score of their own, so that
+	// what is shown is how often each seat has won at it in the Room.
+	RoomWins bool
+	// Leaders are the seats ahead in the Match, which have Points each.
+	Leaders []int
+	Points  int
 }
 
 type Outcome string

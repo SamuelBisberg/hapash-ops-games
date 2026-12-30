@@ -18,8 +18,10 @@ type Room struct {
 	// LastActivityAt is when a Player last did something, which a check-in isn't.
 	LastActivityAt time.Time  `json:"last_activity_at"`
 	ClosedAt       *time.Time `json:"closed_at"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	// Hidden keeps the Room off the Live Now list, at its Host's wish.
+	Hidden    bool      `json:"hidden"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // HostedBy reports whether seated is the Host's place.

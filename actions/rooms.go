@@ -156,6 +156,17 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 // JoinRoom gives player a place in room, unless they have one already. While a
 // Match is being played it asks the Host for one instead, with a Join Request.
 func JoinRoom(ctx context.Context, room models.Room, player Player) error {
+	return arrive(ctx, room, player, statusOnArrival)
+}
+
+// arrive brings player to room, as what statusFor makes of them there, or not at all
+// if it refuses them.
+func arrive(
+	ctx context.Context,
+	room models.Room,
+	player Player,
+	statusFor func(context.Context, models.Room) (models.RoomPlayerStatus, error),
+) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		// The lock makes Players who arrive at once take their places one at a time.
 		locked, err := lockRoom(ctx, room.ID)
@@ -168,6 +179,10 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 
 		placed, err := placeOf(locked, player).WhereIn("status", inOrWaiting).Exists(ctx)
 		if err != nil || placed {
+			return err
+		}
+		status, err := statusFor(ctx, locked)
+		if err != nil {
 			return err
 		}
 		if err := refuseRemoved(ctx, locked, player); err != nil {
@@ -188,11 +203,6 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 		}
 		if taken {
 			return NicknameInRoom
-		}
-
-		status, err := statusOnArrival(ctx, locked)
-		if err != nil {
-			return err
 		}
 
 		if err := takeSeat(ctx, locked, player, status); err != nil {
@@ -259,7 +269,7 @@ func (p Player) Sat(seated models.MatchPlayer) bool {
 		return seated.UserID != nil && *seated.UserID == *p.UserID
 	}
 
-	return seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+	return p.GuestKey != nil && seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
 }
 
 // in is the place of player among those seated.

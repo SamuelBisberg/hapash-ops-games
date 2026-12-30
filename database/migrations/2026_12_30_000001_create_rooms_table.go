@@ -17,6 +17,8 @@ func createRoomsTable(ctx context.Context) error {
 		// When a Player last did something, which a check-in isn't...
 		table.Timestamp("last_activity_at")
 		table.Timestamp("closed_at").Nullable()
+		// Set by a Host who keeps the Room off the Live Now list...
+		table.Boolean("hidden").Default(false)
 		table.Timestamps()
 	}); err != nil {
 		return err

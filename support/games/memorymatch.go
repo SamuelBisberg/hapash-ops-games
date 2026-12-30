@@ -27,11 +27,6 @@ type MemoryCard struct {
 	Matched bool `json:"matched"`
 }
 
-type MemorySummary struct {
-	Moves int `json:"moves"`
-	Pairs int `json:"pairs"`
-}
-
 type memoryState struct {
 	Seat    int    `json:"seat"`
 	Faces   []int  `json:"faces"`
@@ -119,8 +114,8 @@ func (s *memoryState) View(int) any {
 	return MemoryView{Cards: cards, Moves: s.Moves}
 }
 
-func (s *memoryState) Summary() any {
-	return MemorySummary{Moves: s.Moves, Pairs: s.pairs()}
+func (s *memoryState) Summary() Summary {
+	return Summary{Progress: fmt.Sprintf("%d of %d pairs found, %d moves", s.pairs(), memoryPairs, s.Moves)}
 }
 
 func (s *memoryState) Results() []Result {

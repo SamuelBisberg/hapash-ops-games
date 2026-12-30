@@ -12,6 +12,7 @@ import (
 	"app/handlers/accounts"
 	"app/handlers/hub"
 	"app/handlers/joinrequests"
+	"app/handlers/livejoinrequests"
 	"app/handlers/memoryflips"
 	"app/handlers/memorymatches"
 	"app/handlers/passwordresetlinks"
@@ -21,6 +22,7 @@ import (
 	"app/handlers/registrations"
 	"app/handlers/roomchoices"
 	"app/handlers/roomentries"
+	"app/handlers/roomlisting"
 	"app/handlers/roommatches"
 	"app/handlers/roomplayers"
 	"app/handlers/roomready"
@@ -33,6 +35,9 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", hub.Show).Name("home")
 
+	route.Post("/live/{room}/join-request", livejoinrequests.Store).Name("live.join-request.store")
+	route.Get("/live/{room}/join-request", livejoinrequests.Show).Name("live.join-request").WithHead(head.Head{Title: "Room"})
+	route.Delete("/live/{room}/join-request", livejoinrequests.Destroy).Name("live.join-request.destroy")
 	route.Post("/room-entries", roomentries.Store).Name("rooms.entries.store")
 	route.Post("/rooms", rooms.Store).Name("rooms.store")
 	route.Get("/rooms/{code}", rooms.Show).Name("rooms.show").WithHead(head.Head{Title: "Room"})
@@ -44,6 +49,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Delete("/rooms/{code}/ready", roomready.Destroy).Name("rooms.ready.destroy")
 	route.Post("/rooms/{code}/matches", roommatches.Store).Name("rooms.matches.store")
 	route.Post("/rooms/{code}/choices", roomchoices.Store).Name("rooms.choices.store")
+	route.Post("/rooms/{code}/listing", roomlisting.Store).Name("rooms.listing.store")
+	route.Delete("/rooms/{code}/listing", roomlisting.Destroy).Name("rooms.listing.destroy")
 
 	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
 	route.Post("/memory-match", memorymatches.Store)
