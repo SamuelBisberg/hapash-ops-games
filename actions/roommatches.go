@@ -71,7 +71,7 @@ func CheckStart(game games.Game, members []models.RoomPlayer, hostID *int64) err
 // StartRoomMatch begins a Match of the Room's Game, if player is its Host and it can.
 func StartRoomMatch(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		locked, members, err := lockRoom(ctx, room)
+		locked, members, err := lockOpenRoom(ctx, room)
 		if err != nil {
 			return err
 		}
@@ -165,7 +165,7 @@ func checkNoMatchRunning(ctx context.Context, room models.Room) error {
 // SetReady records whether player is ready for the next Match.
 func SetReady(ctx context.Context, room models.Room, player Player, ready bool) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		_, members, err := lockRoom(ctx, room)
+		_, members, err := lockOpenRoom(ctx, room)
 		if err != nil {
 			return err
 		}
@@ -186,9 +186,10 @@ func SetReady(ctx context.Context, room models.Room, player Player, ready bool) 
 	return nil
 }
 
-// lockRoom holds an open Room still, so that it can't change while a Match is started.
-func lockRoom(ctx context.Context, room models.Room) (models.Room, []models.RoomPlayer, error) {
-	locked, err := model.Query[models.Room]().WhereEq("id", room.ID).LockForUpdate().First(ctx)
+// lockOpenRoom holds an open Room still, so that it can't change meanwhile, and lists
+// who is in it.
+func lockOpenRoom(ctx context.Context, room models.Room) (models.Room, []models.RoomPlayer, error) {
+	locked, err := lockRoom(ctx, room.ID)
 	if err != nil {
 		return models.Room{}, nil, err
 	}

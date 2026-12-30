@@ -2,7 +2,9 @@ import { usePoll } from '@inertiajs/react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { LeaveRoomButton } from '@/components/leave-room-button';
 import { NextMatch } from '@/components/next-match';
+import { RemovePlayerButton } from '@/components/remove-player-button';
 import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -78,12 +80,14 @@ export default function Show({ room }: { room: Room }) {
                                 {player.ready && <Badge variant="secondary">Ready</Badge>}
                                 {!player.plays && <Badge variant="outline">Sits out</Badge>}
                                 {player.host && <Badge>Host</Badge>}
+                                {me?.host && !player.you && <RemovePlayerButton code={room.code} player={player} />}
                             </li>
                         ))}
                     </ul>
                 </CardContent>
             </Card>
             {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
+            {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
         </div>
     );
 }

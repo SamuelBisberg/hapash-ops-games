@@ -14,6 +14,8 @@ func createRoomsTable(ctx context.Context) error {
 		table.String("game_id")
 		// No foreign key: room_players needs rooms first...
 		table.BigInteger("host_id").Nullable()
+		// When a Player last did something, which a check-in isn't...
+		table.Timestamp("last_activity_at")
 		table.Timestamp("closed_at").Nullable()
 		table.Timestamps()
 	}); err != nil {

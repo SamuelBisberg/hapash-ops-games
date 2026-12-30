@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"net/http"
 	"slices"
 	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/rate"
@@ -21,7 +23,7 @@ import (
 	"app/support/guest"
 )
 
-// Refusal is why a Player can't get into a Room, in words for that Player.
+// Refusal is why a Player can't get into a Room, or do something in it, in words for that Player.
 type Refusal string
 
 func (r Refusal) Error() string { return string(r) }
@@ -31,6 +33,8 @@ const (
 	RoomClosed     Refusal = "This Room is closed."
 	RoomFull       Refusal = "This Room is full."
 	NicknameInRoom Refusal = "Someone in this Room already has this Nickname."
+	RemovedPlayer  Refusal = "The Host removed you from this Room."
+	HostRemoves    Refusal = "Only the Host can remove Players."
 )
 
 // Without 0, O, 1, I and L, which are read for one another.
@@ -63,7 +67,7 @@ func OpenRoom(ctx context.Context, game games.ID, host Player) (models.Room, err
 	// Another Room may have the code already, so try a few.
 	for range 5 {
 		err = db.Transaction(ctx, func(ctx context.Context) error {
-			room = models.Room{Code: newCode(), GameID: game}
+			room = models.Room{Code: newCode(), GameID: game, LastActivityAt: date.Now(ctx)}
 			if err := model.Create(ctx, &room); err != nil {
 				return err
 			}
@@ -86,8 +90,9 @@ func OpenRoom(ctx context.Context, game games.ID, host Player) (models.Room, err
 	return room, nil
 }
 
-// FindRoom looks up the open Room with a code, in any case, and reports whether the
-// Player is in it. Whoever isn't is slowed down after too many codes that don't exist.
+// FindRoom looks up the open Room with a code, in any case, brought up to date, and
+// reports whether the Player is in it, which checks them in. Whoever isn't is slowed
+// down after too many codes that don't exist.
 func FindRoom(r *web.Request, code string) (room models.Room, member bool, err error) {
 	room, err = model.Query[models.Room]().
 		WhereEq("code", strings.ToUpper(code)).
@@ -100,9 +105,27 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 	}
 
 	if !missing && room.ClosedAt == nil {
-		member, err = inRoom(r, room, CurrentPlayer(r))
-		if err != nil || member {
-			return room, member, err
+		if err := bringUpToDate(r, &room); err != nil {
+			return models.Room{}, false, err
+		}
+	}
+
+	if !missing && room.ClosedAt == nil {
+		player := CurrentPlayer(r)
+		member, err = checkIn(r, room, player)
+		if err != nil {
+			return room, false, err
+		}
+		if member {
+			// Check-ins are GETs, so a Player who sends anything else is doing something.
+			if r.Method != http.MethodGet {
+				err = noteActivity(r, &room)
+			}
+
+			return room, true, err
+		}
+		if err := refuseRemoved(r, room, player); err != nil {
+			return models.Room{}, false, err
 		}
 	}
 
@@ -130,7 +153,7 @@ func FindRoom(r *web.Request, code string) (room models.Room, member bool, err e
 func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		// The lock makes Players who arrive at once take their places one at a time.
-		locked, err := model.Query[models.Room]().WhereEq("id", room.ID).LockForUpdate().First(ctx)
+		locked, err := lockRoom(ctx, room.ID)
 		if err != nil {
 			return err
 		}
@@ -139,6 +162,9 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 		}
 
 		if member, err := inRoom(ctx, locked, player); err != nil || member {
+			return err
+		}
+		if err := refuseRemoved(ctx, locked, player); err != nil {
 			return err
 		}
 		if err := CheckRoomHasSpace(ctx, locked); err != nil {
@@ -153,9 +179,15 @@ func JoinRoom(ctx context.Context, room models.Room, player Player) error {
 			return NicknameInRoom
 		}
 
-		_, err = seat(ctx, locked, player)
+		if err := takeSeat(ctx, locked, player); err != nil {
+			return err
+		}
+		if err := noteActivity(ctx, &locked); err != nil {
+			return err
+		}
 
-		return err
+		// Whoever comes into an emptied Room is its Host.
+		return passOnHost(ctx, &locked)
 	})
 	if err != nil {
 		return fmt.Errorf("joining a Room: %w", err)
@@ -178,7 +210,7 @@ func CheckRoomHasSpace(ctx context.Context, room models.Room) error {
 
 // RoomPlayers lists who is in room, the longest there first.
 func RoomPlayers(ctx context.Context, room models.Room) ([]models.RoomPlayer, error) {
-	players, err := membersOf(room).OrderBy("id").Get(ctx)
+	players, err := membersOf(room).OrderBy("joined_at").OrderBy("id").Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing a Room's Players: %w", err)
 	}
@@ -234,13 +266,37 @@ func inRoom(ctx context.Context, room models.Room, player Player) (bool, error) 
 	return found, nil
 }
 
+func lockRoom(ctx context.Context, id int64) (models.Room, error) {
+	return model.Query[models.Room]().WhereEq("id", id).LockForUpdate().First(ctx)
+}
+
+// takeSeat gives a Player who was in the Room before their row back, and anyone else a new one.
+func takeSeat(ctx context.Context, room models.Room, player Player) error {
+	returned, err := placeOf(room, player).Update(ctx, db.Values{
+		"nickname":     player.Nickname,
+		"status":       models.RoomMember,
+		"ready":        false,
+		"joined_at":    date.Now(ctx),
+		"last_seen_at": date.Now(ctx),
+	})
+	if err != nil || returned > 0 {
+		return err
+	}
+
+	_, err = seat(ctx, room, player)
+
+	return err
+}
+
 func seat(ctx context.Context, room models.Room, player Player) (models.RoomPlayer, error) {
 	seated := models.RoomPlayer{
-		RoomID:   room.ID,
-		UserID:   player.UserID,
-		GuestKey: player.GuestKey,
-		Nickname: player.Nickname,
-		Status:   models.RoomMember,
+		RoomID:     room.ID,
+		UserID:     player.UserID,
+		GuestKey:   player.GuestKey,
+		Nickname:   player.Nickname,
+		Status:     models.RoomMember,
+		JoinedAt:   date.Now(ctx),
+		LastSeenAt: date.Now(ctx),
 	}
 
 	return seated, model.Create(ctx, &seated)
