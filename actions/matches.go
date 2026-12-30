@@ -11,29 +11,19 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/web"
 
 	"app/models"
 	"app/services"
 	"app/support/games"
 )
 
-// CurrentMatchPlayer is the Player making the request, as they would sit down to a Match.
-func CurrentMatchPlayer(r *web.Request) models.MatchPlayer {
-	player := CurrentPlayer(r)
-	seated := models.MatchPlayer{UserID: player.UserID, GuestKey: player.GuestKey}
-	// A Guest is never asked for a Nickname to play alone.
-	if player.UserID != nil {
-		seated.Nickname = &player.Nickname
-	}
+// OnlySeat is the seat of the one Player of a Single-player Match.
+const OnlySeat = 0
 
-	return seated
-}
-
-// CurrentSoloMatch returns the Single-player Match that player is at: the latest they
-// haven't abandoned, or nil.
-func CurrentSoloMatch(ctx context.Context, game games.ID, player models.MatchPlayer) (*models.Match, error) {
-	match, err := matchesOf(player, game).
+// CurrentSinglePlayerMatch returns the Single-player Match that player is at: the latest
+// they haven't abandoned, or nil.
+func CurrentSinglePlayerMatch(ctx context.Context, game games.ID, player Player) (*models.Match, error) {
+	match, err := matchesOf(player.Identity, game).
 		Where("status", "!=", models.MatchAbandoned).
 		OrderByDesc("id").
 		First(ctx)
@@ -47,17 +37,18 @@ func CurrentSoloMatch(ctx context.Context, game games.ID, player models.MatchPla
 	return &match, nil
 }
 
-// StartSoloMatch begins a Single-player Match, abandoning any that player left unfinished.
-func StartSoloMatch(ctx context.Context, game games.Game, player models.MatchPlayer) error {
+// StartSinglePlayerMatch begins a Single-player Match, abandoning any that player left
+// unfinished.
+func StartSinglePlayerMatch(ctx context.Context, game games.Game, player Player) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		_, err := matchesOf(player, game.ID).
+		_, err := matchesOf(player.Identity, game.ID).
 			WhereEq("status", models.MatchPlaying).
 			Update(ctx, db.Values{"status": models.MatchAbandoned, "ended_at": date.Now(ctx)})
 		if err != nil {
 			return err
 		}
 
-		return startMatch(ctx, game, nil, []models.MatchPlayer{player})
+		return startMatch(ctx, game, nil, []Player{player})
 	})
 	if err != nil {
 		return fmt.Errorf("starting a Match: %w", err)
@@ -127,22 +118,20 @@ func MatchView(ctx context.Context, match models.Match, seat int) (view any, ste
 	return state.View(seat), state.Step(), nil
 }
 
-func matchesOf(player models.MatchPlayer, game games.ID) *model.Builder[models.Match] {
+func matchesOf(player models.Identity, game games.ID) *model.Builder[models.Match] {
 	return playedBy(model.Query[models.Match]().WhereEq("game_id", game), player)
 }
 
 // playedBy narrows a query of Matches to those player was in.
-func playedBy(query *model.Builder[models.Match], player models.MatchPlayer) *model.Builder[models.Match] {
-	if player.UserID != nil {
-		return query.WhereRelationEq("players", "user_id", *player.UserID)
-	}
+func playedBy(query *model.Builder[models.Match], player models.Identity) *model.Builder[models.Match] {
+	column, value := player.Column()
 
-	return query.WhereRelationEq("players", "guest_key", *player.GuestKey)
+	return query.WhereRelationEq("players", column, value)
 }
 
 // startMatch seats players in the order given, from 0. A Room's Match takes its time
 // limit and penalty. room is nil for a Single-player Match, which has neither.
-func startMatch(ctx context.Context, game games.Game, room *models.Room, players []models.MatchPlayer) error {
+func startMatch(ctx context.Context, game games.Game, room *models.Room, players []Player) error {
 	seats := make([]int, len(players))
 	for seat := range seats {
 		seats[seat] = seat
@@ -168,8 +157,9 @@ func startMatch(ctx context.Context, game games.Game, room *models.Room, players
 	}
 
 	for seat, player := range players {
-		player.MatchID, player.Seat = match.ID, seat
-		if err := model.Create(ctx, &player); err != nil {
+		seated := player.matchPlayer()
+		seated.MatchID, seated.Seat = match.ID, seat
+		if err := model.Create(ctx, &seated); err != nil {
 			return err
 		}
 	}

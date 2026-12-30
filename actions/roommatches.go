@@ -98,13 +98,9 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 			return err
 		}
 
-		var seated []models.MatchPlayer
+		var seated []Player
 		for _, member := range playing {
-			seated = append(seated, models.MatchPlayer{
-				UserID:   member.UserID,
-				GuestKey: member.GuestKey,
-				Nickname: &member.Nickname,
-			})
+			seated = append(seated, playerOf(member))
 		}
 		if len(seated) == 2 {
 			if err := orderTurns(ctx, locked, seated); err != nil {
@@ -130,9 +126,9 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 
 // orderTurns puts the one of two Players who starts first. That is either of them in
 // their first Match of the Room's Game, and after that whoever didn't start the last one.
-func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer) error {
-	query := matchesOf(pair[0], room.GameID).WhereEq("room_id", room.ID)
-	last, err := playedBy(query, pair[1]).With("players").OrderByDesc("id").First(ctx)
+func orderTurns(ctx context.Context, room models.Room, pair []Player) error {
+	query := matchesOf(pair[0].Identity, room.GameID).WhereEq("room_id", room.ID)
+	last, err := playedBy(query, pair[1].Identity).With("players").OrderByDesc("id").First(ctx)
 
 	var swap bool
 	switch {
@@ -141,9 +137,8 @@ func orderTurns(ctx context.Context, room models.Room, pair []models.MatchPlayer
 	case err != nil:
 		return err
 	default:
-		first := Player{UserID: pair[0].UserID, GuestKey: pair[0].GuestKey}
 		swap = slices.ContainsFunc(last.Players, func(seated models.MatchPlayer) bool {
-			return seated.Seat == 0 && first.Sat(seated)
+			return seated.Seat == 0 && pair[0].Sat(seated)
 		})
 	}
 
@@ -269,7 +264,10 @@ func SwitchGame(ctx context.Context, room models.Room, player Player, game games
 
 // clearForNextMatch forgets who is ready and who the Host picked, which hold for one Match.
 func clearForNextMatch(ctx context.Context, room models.Room) error {
-	_, err := membersOf(room).Update(ctx, db.Values{"ready": false, "picked": nil})
+	if err := model.Update(ctx, &room, db.Values{"picks_open": false}); err != nil {
+		return err
+	}
+	_, err := membersOf(room).Update(ctx, db.Values{"ready": false, "picked": false})
 
 	return err
 }

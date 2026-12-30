@@ -22,6 +22,8 @@ func createRoomsTable(ctx context.Context) error {
 		table.Timestamp("closed_at").Nullable()
 		// Set by a Host who keeps the Room off the Live Now list...
 		table.Boolean("hidden").Default(false)
+		// Set while the Host's pick of who plays is short, so that nobody else fills it...
+		table.Boolean("picks_open").Default(false)
 		table.Timestamps()
 	}); err != nil {
 		return err

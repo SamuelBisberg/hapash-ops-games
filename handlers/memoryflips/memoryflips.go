@@ -28,7 +28,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	match, err := actions.CurrentSoloMatch(r, games.MemoryMatch, actions.CurrentMatchPlayer(r))
+	match, err := actions.CurrentSinglePlayerMatch(r, games.MemoryMatch, actions.CurrentPlayer(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -36,7 +36,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	err = actions.Choose(r, match.ID, 0, *form.Card, nil)
+	err = actions.Choose(r, match.ID, actions.OnlySeat, *form.Card, nil)
 
 	var refusal games.Refusal
 	if errors.As(err, &refusal) {

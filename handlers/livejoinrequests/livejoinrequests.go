@@ -18,7 +18,10 @@ import (
 	"app/support/guest"
 )
 
-const declined = "The Host declined your request to join."
+const (
+	declined = "The Host declined your request to join."
+	lapsed   = "Everyone left that Room before the Host answered you."
+)
 
 type NewJoinRequest struct {
 	// Nickname is what a Guest asks to be called. An Account uses its own.
@@ -97,6 +100,8 @@ func Show(r *web.Request) *web.Response {
 		})
 	case models.RoomDeclined:
 		return backToTheHub(declined)
+	case models.RoomLapsed:
+		return backToTheHub(lapsed)
 	case models.RoomRemoved:
 		return backToTheHub(actions.RemovedPlayer.Error())
 	default:

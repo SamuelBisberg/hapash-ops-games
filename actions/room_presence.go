@@ -163,16 +163,18 @@ func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models
 }
 
 // passOnHost makes the Player longest in the Room its Host, if the Host isn't in it.
-// An empty Room keeps its last one until someone comes in, as one who waits to does.
-// It reports whether that changed anything, letting in someone who waited included.
+// An empty Room keeps its last one until someone comes in, and the Join Requests to it
+// lapse. It reports whether that changed anything.
 func passOnHost(ctx context.Context, room *models.Room) (changed bool, err error) {
 	present, err := RoomPlayers(ctx, *room)
-	if err == nil && len(present) == 0 {
-		present, err = letInTheFirstWaiting(ctx, *room)
-		changed = len(present) > 0
+	if err != nil {
+		return false, err
 	}
-	if err != nil || len(present) == 0 || slices.ContainsFunc(present, room.HostedBy) {
-		return changed, err
+	if len(present) == 0 {
+		return lapseRequests(ctx, *room)
+	}
+	if slices.ContainsFunc(present, room.HostedBy) {
+		return false, nil
 	}
 
 	return true, model.Update(ctx, room, db.Values{"host_id": present[0].ID})
@@ -180,10 +182,7 @@ func passOnHost(ctx context.Context, room *models.Room) (changed bool, err error
 
 // placeOf finds the Player's row in room, whatever its status.
 func placeOf(room models.Room, player Player) *model.Builder[models.RoomPlayer] {
-	query := model.Query[models.RoomPlayer]().WhereEq("room_id", room.ID)
-	if player.UserID != nil {
-		return query.WhereEq("user_id", *player.UserID)
-	}
+	column, value := player.Column()
 
-	return query.WhereEq("guest_key", *player.GuestKey)
+	return model.Query[models.RoomPlayer]().WhereEq("room_id", room.ID).WhereEq(column, value)
 }

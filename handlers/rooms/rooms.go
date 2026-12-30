@@ -171,6 +171,7 @@ func outside(r *web.Request, room models.Room, game games.Game, player actions.P
 		"game":     game,
 		"nickname": player.Nickname,
 		"declined": place.Status == models.RoomDeclined,
+		"lapsed":   place.Status == models.RoomLapsed,
 	})
 }
 
@@ -250,7 +251,6 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 		return lobby{}, err
 	}
 	for _, member := range members {
-		seat := actions.Player{UserID: member.UserID, GuestKey: member.GuestKey}
 		view.Players = append(view.Players, lobbyPlayer{
 			ID:       member.ID,
 			Nickname: member.Nickname,
@@ -258,7 +258,7 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 			You:      player.Is(member),
 			Ready:    member.Ready,
 			Plays:    slices.ContainsFunc(playing, func(other models.RoomPlayer) bool { return other.ID == member.ID }),
-			Waits:    view.Playing && !slices.ContainsFunc(match.Players, seat.Sat),
+			Waits:    view.Playing && !actions.StillSeated(member, *match),
 		})
 	}
 

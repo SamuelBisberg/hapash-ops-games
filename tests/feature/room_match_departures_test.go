@@ -151,7 +151,8 @@ func TestDeletingAnAccountDuringAMatchLosesIt(t *testing.T) {
 }
 
 func TestAMatchThatEveryoneLeftIsAbandoned(t *testing.T) {
-	dana, noa, code := timedRoom(t, 30, "lose")
+	// Only two Turns can pass before both are gone, and it takes three to end the Match.
+	dana, noa, code := timedRoom(t, 60, "none")
 	newMatch(t, dana, noa, code)
 
 	// Both browsers are closed, and nobody looks for a while.
@@ -168,6 +169,24 @@ func TestAMatchThatEveryoneLeftIsAbandoned(t *testing.T) {
 	noa.Get("/rooms/"+code).AssertProp("room.match", nil)
 	setReady(noa, code).AssertValid()
 	start(gil, code).AssertValid()
+}
+
+// Nothing runs on a timer, so it can be long after both that anyone looks.
+func TestAMatchThatALimitEndedBeforeEveryoneLeftIsFinished(t *testing.T) {
+	for penalty, outcomes := range map[string][]string{"lose": {"lost", "won"}, "none": {"draw", "draw"}} {
+		t.Run(penalty, func(t *testing.T) {
+			dana, noa, code := timedRoom(t, 30, penalty)
+			newMatch(t, dana, noa, code)
+
+			dana.Travel(3 * time.Minute)
+			joinRoom(dana.NewBrowser(), code, "Gil").AssertValid()
+
+			dana.AssertDatabaseHas("matches", db.Values{"status": "finished", "deadline": nil})
+			for seat, outcome := range outcomes {
+				dana.AssertDatabaseHas("match_players", db.Values{"seat": seat, "outcome": outcome})
+			}
+		})
+	}
 }
 
 // A background tab may not look until after both a Player has gone and the other's Turn
@@ -193,4 +212,20 @@ func TestAPlayerWhoWentBeforeTheTurnRanOutLoses(t *testing.T) {
 	}
 
 	t.Error("want Dana to start one Match of 40")
+}
+
+// Their old seat stays in the Match, but it is no longer theirs to play.
+func TestAPlayerWhoLeftAndWasLetBackInIsShownAsJoiningTheNextMatch(t *testing.T) {
+	players, code := lowestUniqueRoom(t)
+	dana, noa, gil := players[0], players[1], players[2]
+	startLowestUnique(players, code)
+	leave(t, gil, code, "Gil").AssertValid()
+	dana.Travel(time.Second)
+	assertAsked(joinRoom(gil, code, "Gil"), code)
+
+	answer(dana, code, requestPath(t, dana, code, "Gil"), accept).AssertValid()
+
+	for _, member := range []*laraveltest.Client{dana, noa, gil} {
+		assertWaitingForTheNextMatch(t, member, code, "Gil")
+	}
 }

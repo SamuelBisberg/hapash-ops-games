@@ -18,7 +18,8 @@ import (
 const HostPicks Refusal = "Only the Host can pick who plays."
 
 // Playing is which of a Room's members play the next Match. That is all of them, or,
-// where the Game takes fewer, those the Host picked and then those waiting longest.
+// where the Game takes fewer, those the Host picked and then, unless the Host left a
+// place open, those waiting longest.
 func Playing(ctx context.Context, game games.Game, room models.Room, members []models.RoomPlayer) ([]models.RoomPlayer, error) {
 	if len(members) <= game.MaxPlayers {
 		return members, nil
@@ -28,9 +29,10 @@ func Playing(ctx context.Context, game games.Game, room models.Room, members []m
 	if err != nil {
 		return nil, err
 	}
-	picked := slices.DeleteFunc(slices.Clone(queue), func(p models.RoomPlayer) bool { return p.Picked == nil || !*p.Picked })
-	unsaid := slices.DeleteFunc(queue, func(p models.RoomPlayer) bool { return p.Picked != nil })
-	chosen := append(picked, unsaid...)
+	chosen := slices.DeleteFunc(slices.Clone(queue), func(p models.RoomPlayer) bool { return !p.Picked })
+	if !room.PicksOpen {
+		chosen = append(chosen, slices.DeleteFunc(queue, func(p models.RoomPlayer) bool { return p.Picked })...)
+	}
 	chosen = chosen[:min(len(chosen), game.MaxPlayers)]
 
 	// Listed as they are in the Room.
@@ -53,14 +55,13 @@ func longestWaiting(ctx context.Context, room models.Room, members []models.Room
 	// When each began to wait, the latest time first.
 	waits := map[int64][]time.Time{}
 	for _, member := range members {
-		player := Player{UserID: member.UserID, GuestKey: member.GuestKey}
 		since := []time.Time{member.JoinedAt}
 		for _, match := range matches {
 			ended := now
 			if match.EndedAt != nil {
 				ended = *match.EndedAt
 			}
-			if !ended.Before(member.JoinedAt) && slices.ContainsFunc(match.Players, player.Sat) {
+			if StillSeated(member, match) {
 				since = slices.Insert(since, 0, ended)
 			}
 		}
@@ -73,6 +74,12 @@ func longestWaiting(ctx context.Context, room models.Room, members []models.Room
 	})
 
 	return queue, nil
+}
+
+// StillSeated reports whether the Player of place has a seat at match that is still theirs.
+// One who has come into the Room since it started has none: leaving gave up any they had.
+func StillSeated(place models.RoomPlayer, match models.Match) bool {
+	return !place.JoinedAt.After(match.StartedAt) && slices.ContainsFunc(match.Players, playerOf(place).Sat)
 }
 
 // PickPlayers has the Host choose who plays the next Match, in a Room with more members
@@ -106,17 +113,16 @@ func PickPlayers(ctx context.Context, room models.Room, player Player, places []
 			return nil
 		}
 
-		// A pick that leaves a place open is one the Host is part way through, so nobody
-		// else is to fill it. A full one says nothing of the others, who can then take
-		// the place of a picked Player who goes.
-		var others *bool
-		if len(places) < game.MaxPlayers {
-			others = new(false)
-		}
-		if _, err := membersOf(locked).Update(ctx, db.Values{"picked": others}); err != nil {
+		if _, err := membersOf(locked).Update(ctx, db.Values{"picked": false}); err != nil {
 			return err
 		}
 		if _, err = membersOf(locked).WhereIn("id", places).Update(ctx, db.Values{"picked": true}); err != nil {
+			return err
+		}
+		// A pick that leaves a place open is one the Host is part way through, so nobody
+		// else is to fill it, someone who comes in afterwards included.
+		open := len(places) < game.MaxPlayers
+		if err := model.Update(ctx, &locked, db.Values{"picks_open": open}); err != nil {
 			return err
 		}
 

@@ -22,7 +22,9 @@ type Room struct {
 	LastActivityAt time.Time  `json:"last_activity_at"`
 	ClosedAt       *time.Time `json:"closed_at"`
 	// Hidden keeps the Room off the Live Now list, at its Host's wish.
-	Hidden    bool      `json:"hidden"`
+	Hidden bool `json:"hidden" db:",default"`
+	// PicksOpen is true while the Host's pick of who plays is short of what the Game takes.
+	PicksOpen bool      `json:"picks_open" db:",default"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -40,6 +42,8 @@ const (
 	// RoomRequested is a Player waiting for the Host to answer their Join Request.
 	RoomRequested RoomPlayerStatus = "requested"
 	RoomDeclined  RoomPlayerStatus = "declined"
+	// RoomLapsed is a requester whom nobody was left in the Room to answer.
+	RoomLapsed RoomPlayerStatus = "lapsed"
 	// RoomRemoved is a Player the Host has put out for good.
 	RoomRemoved RoomPlayerStatus = "removed"
 )
@@ -52,13 +56,16 @@ type RoomPlayer struct {
 	GuestKey *string          `json:"-"`
 	Nickname string           `json:"nickname"`
 	Status   RoomPlayerStatus `json:"status"`
-	Ready    bool             `json:"ready"`
-	// Picked is the Host's choice of whether they play the next Match, or nil where the
-	// Host didn't say.
-	Picked   *bool     `json:"-"`
+	Ready    bool             `json:"ready" db:",default"`
+	// Picked is true for those the Host picked to play the next Match.
+	Picked   bool      `json:"-" db:",default"`
 	JoinedAt time.Time `json:"joined_at"`
 	// LastSeenAt is when their browser last checked in.
 	LastSeenAt time.Time `json:"last_seen_at"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+func (p RoomPlayer) Identity() Identity {
+	return Identity{UserID: p.UserID, GuestKey: p.GuestKey}
 }

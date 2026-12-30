@@ -45,20 +45,19 @@ const codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 // Wrong codes are counted by network, and an office shares one.
 var wrongCodes = rate.PerMinute(20)
 
-// Player is who a request comes from: an Account, or else a browser's Guest key.
+// Player is who a request comes from.
 type Player struct {
-	UserID   *int64
-	GuestKey *string
+	models.Identity
 	// Nickname is empty for a Guest who hasn't given one yet.
 	Nickname string `json:"nickname"`
 }
 
 func CurrentPlayer(r *web.Request) Player {
 	if user := models.CurrentUser(r); user != nil {
-		return Player{UserID: &user.ID, Nickname: user.Name}
+		return Player{Identity: models.Identity{UserID: &user.ID}, Nickname: user.Name}
 	}
 
-	return Player{GuestKey: new(guest.Key(r)), Nickname: guest.Nickname(r)}
+	return Player{Identity: models.Identity{GuestKey: new(guest.Key(r))}, Nickname: guest.Nickname(r)}
 }
 
 // OpenRoom makes a Room for game with host as its Host.
@@ -281,20 +280,25 @@ func RoomPlayers(ctx context.Context, room models.Room) ([]models.RoomPlayer, er
 
 // Is reports whether seated is the place of player.
 func (p Player) Is(seated models.RoomPlayer) bool {
-	if p.UserID != nil {
-		return seated.UserID != nil && *seated.UserID == *p.UserID
-	}
-
-	return p.GuestKey != nil && seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+	return p.Matches(seated.Identity())
 }
 
 // Sat reports whether seated is the place of player at a Match.
 func (p Player) Sat(seated models.MatchPlayer) bool {
-	if p.UserID != nil {
-		return seated.UserID != nil && *seated.UserID == *p.UserID
+	return p.Matches(seated.Identity())
+}
+
+func (p Player) matchPlayer() models.MatchPlayer {
+	seated := models.MatchPlayer{UserID: p.UserID, GuestKey: p.GuestKey}
+	if p.Nickname != "" {
+		seated.Nickname = &p.Nickname
 	}
 
-	return p.GuestKey != nil && seated.GuestKey != nil && *seated.GuestKey == *p.GuestKey
+	return seated
+}
+
+func playerOf(place models.RoomPlayer) Player {
+	return Player{Identity: place.Identity(), Nickname: place.Nickname}
 }
 
 // in is the place of player among those seated.
@@ -312,14 +316,7 @@ func membersOf(room models.Room) *model.Builder[models.RoomPlayer] {
 }
 
 func inRoom(ctx context.Context, room models.Room, player Player) (bool, error) {
-	query := membersOf(room)
-	if player.UserID != nil {
-		query = query.WhereEq("user_id", *player.UserID)
-	} else {
-		query = query.WhereEq("guest_key", *player.GuestKey)
-	}
-
-	found, err := query.Exists(ctx)
+	found, err := placeOf(room, player).WhereEq("status", models.RoomMember).Exists(ctx)
 	if err != nil {
 		return false, fmt.Errorf("looking for a Player in a Room: %w", err)
 	}
@@ -337,7 +334,7 @@ func takeSeat(ctx context.Context, room models.Room, player Player, status model
 		"nickname":     player.Nickname,
 		"status":       status,
 		"ready":        false,
-		"picked":       nil,
+		"picked":       false,
 		"joined_at":    date.Now(ctx),
 		"last_seen_at": date.Now(ctx),
 	})

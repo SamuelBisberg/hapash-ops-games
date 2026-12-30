@@ -35,17 +35,13 @@ func statusOnArrival(ctx context.Context, room models.Room) (models.RoomPlayerSt
 	return models.RoomRequested, nil
 }
 
-// letInTheFirstWaiting brings in whoever has waited longest to be let into room,
-// when nobody is left in it to answer them.
-func letInTheFirstWaiting(ctx context.Context, room models.Room) ([]models.RoomPlayer, error) {
-	requests, err := JoinRequests(ctx, room)
-	if err != nil || len(requests) == 0 {
-		return nil, err
-	}
+// lapseRequests drops the Join Requests to room, which nobody is left in to answer. Only
+// a Host lets a requester in, and the code isn't theirs without one. It reports whether
+// there were any.
+func lapseRequests(ctx context.Context, room models.Room) (bool, error) {
+	lapsed, err := requestsTo(room).Update(ctx, db.Values{"status": models.RoomLapsed})
 
-	first := requests[0]
-
-	return []models.RoomPlayer{first}, letIn(ctx, &first)
+	return lapsed > 0, err
 }
 
 // JoinRequests lists who waits for the Host to let them into room, the longest waiting first.

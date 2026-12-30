@@ -40,7 +40,7 @@ func results(r *web.Request) ([]result, error) {
 
 func announce(game games.Game, match models.Match) result {
 	if match.RoomID == nil {
-		return announceSolo(game, match)
+		return announceSinglePlayer(game, match)
 	}
 
 	if winners := nicknames(match, games.Won); len(winners) > 0 {
@@ -55,7 +55,7 @@ func announce(game games.Game, match models.Match) result {
 	return result{ID: match.ID, Players: []string{}, Did: game.Name + " ended in a draw"}
 }
 
-func announceSolo(game games.Game, match models.Match) result {
+func announceSinglePlayer(game games.Game, match models.Match) result {
 	seated := match.Players[0]
 	said := result{ID: match.ID, Players: []string{nickname(seated)}, Did: "finished " + game.Name}
 	if game.ScoreUnit != "" && seated.Score != nil {

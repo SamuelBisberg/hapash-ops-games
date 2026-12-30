@@ -102,12 +102,7 @@ func roomWins(ctx context.Context, match models.Match) (map[int]int, error) {
 
 	wins := map[int]int{}
 	for _, seated := range match.Players {
-		// A deleted Account leaves nothing to know them by.
-		if seated.UserID == nil && seated.GuestKey == nil {
-			continue
-		}
-
-		player := Player{UserID: seated.UserID, GuestKey: seated.GuestKey}
+		player := Player{Identity: seated.Identity()}
 		for _, past := range finished {
 			if slices.ContainsFunc(past.Players, func(other models.MatchPlayer) bool {
 				return other.Outcome != nil && *other.Outcome == games.Won && player.Sat(other)
@@ -133,15 +128,6 @@ func SetListed(ctx context.Context, room models.Room, host Player, listed bool) 
 
 		if err := model.Update(ctx, &locked, db.Values{"hidden": !listed}); err != nil {
 			return err
-		}
-
-		if !listed {
-			// Its past results go with it for good, or a Hub opened while the Room was hidden
-			// would take one for news once it is shown again.
-			_, err = model.Query[models.Match]().WhereEq("room_id", locked.ID).Update(ctx, db.Values{"hidden": true})
-			if err != nil {
-				return err
-			}
 		}
 
 		return roomChanged(ctx, locked.ID)

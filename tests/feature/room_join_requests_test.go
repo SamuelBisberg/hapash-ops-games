@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
@@ -285,18 +286,40 @@ func TestANewHostInheritsPendingJoinRequests(t *testing.T) {
 	assertLobby(t, gil, code, "Noa host", "Gil you")
 }
 
-// With nobody left to answer, waiting for an answer would be for ever.
-func TestTheFirstToWaitComesIntoARoomThatEveryoneElseHasLeft(t *testing.T) {
+// With nobody left to answer, and no Host to have said yes, nobody is let in.
+func TestRequestsLapseWhenEveryoneHasLeftTheRoom(t *testing.T) {
 	dana, noa, gil, code := lateArrival(t)
 	eli := dana.NewBrowser()
 	joinRoom(gil, code, "Gil")
 	joinRoom(eli, code, "Eli")
+	waiting := gil.Get("/rooms/" + code)
 
 	leave(t, dana, code, "Dana")
 	leave(t, noa, code, "Noa")
 
-	assertLobby(t, gil, code, "Gil host you")
-	assertRequests(t, gil, code, "Eli")
+	waiting.ReloadOnly("request").
+		AssertInertia("rooms/Join").
+		AssertProp("lapsed", true).
+		AssertProp("declined", false)
+	dana.AssertDatabaseMissing("room_players", db.Values{"status": "requested"})
+	dana.AssertDatabaseMissing("room_players", db.Values{"status": "member"})
+
+	// The Room has nobody to ask now, so they can come straight in.
+	joinRoom(eli, code, "Eli").AssertValid().AssertInertia("rooms/Show")
+	assertLobby(t, eli, code, "Eli host you")
+}
+
+func TestRequestsLapseWhenEveryoneInTheRoomHasGoneSilent(t *testing.T) {
+	_, _, gil, code := lateArrival(t)
+	joinRoom(gil, code, "Gil")
+	waiting := gil.Get("/rooms/" + code)
+
+	// Only Gil's browser is still checking in.
+	gil.Travel(time.Minute)
+	waiting.ReloadOnly("request").AssertInertia("rooms/Waiting")
+	gil.Travel(time.Minute)
+
+	waiting.ReloadOnly("request").AssertInertia("rooms/Join").AssertProp("lapsed", true)
 }
 
 func TestARoomNobodyIsInLetsTheNextPlayerStraightIn(t *testing.T) {
