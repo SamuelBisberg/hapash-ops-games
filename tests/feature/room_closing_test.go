@@ -72,19 +72,6 @@ func TestWhatAPlayerDoesKeepsTheRoomOpen(t *testing.T) {
 				start(host, code).AssertValid()
 			},
 		},
-		"a Player makes a choice": {
-			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { newMatch(t, host, noa, code) },
-			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
-				player := noa
-				match := matchIn(host, code)
-				for _, seated := range match.Players {
-					if seated.You && seated.Seat == *match.Board.Turn {
-						player = host
-					}
-				}
-				take(player, code, 4).AssertValid()
-			},
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			client := tests.New(t)
@@ -104,4 +91,21 @@ func TestWhatAPlayerDoesKeepsTheRoomOpen(t *testing.T) {
 			assertSentToTheHub(client.Get("/rooms/"+code), roomClosed)
 		})
 	}
+}
+
+// No Match lasts long enough to set a choice apart from its start by minutes, so this
+// looks at the seconds between them.
+func TestAChoiceKeepsTheRoomOpen(t *testing.T) {
+	dana, noa, code := timedRoom(t, 60, "lose")
+	first, _ := newMatch(t, dana, noa, code)
+	dana.Travel(50 * time.Second)
+	take(first, code, 4).AssertValid()
+
+	// An hour and 20 seconds after the start, but not yet an hour after the choice.
+	checkInFor(dana, 59, code, dana)
+	dana.Travel(30 * time.Second)
+	dana.Get("/rooms/" + code).AssertInertia("rooms/Show")
+
+	dana.Travel(time.Minute)
+	assertSentToTheHub(dana.Get("/rooms/"+code), roomClosed)
 }

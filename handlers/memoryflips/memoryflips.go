@@ -36,7 +36,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	err = actions.Choose(r, match.ID, 0, *form.Card)
+	err = actions.Choose(r, match.ID, 0, *form.Card, nil)
 
 	var refusal games.Refusal
 	if errors.As(err, &refusal) {

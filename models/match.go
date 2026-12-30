@@ -24,12 +24,17 @@ type Match struct {
 	RoomID *int64   `json:"room_id"`
 	GameID games.ID `json:"game_id"`
 	// State holds what Players may not see, so it never goes to a browser.
-	State     db.JSON[jsontext.Value] `json:"-"`
-	Status    MatchStatus             `json:"status"`
-	StartedAt time.Time               `json:"started_at"`
-	EndedAt   *time.Time              `json:"ended_at"`
-	CreatedAt time.Time               `json:"created_at"`
-	UpdatedAt time.Time               `json:"updated_at"`
+	State  db.JSON[jsontext.Value] `json:"-"`
+	Status MatchStatus             `json:"status"`
+	// TimeLimit is in seconds. It, Penalty and Deadline are nil for a Single-player Match,
+	// and Deadline once the Match is over.
+	TimeLimit *int           `json:"time_limit"`
+	Penalty   *games.Penalty `json:"penalty"`
+	Deadline  *time.Time     `json:"deadline"`
+	StartedAt time.Time      `json:"started_at"`
+	EndedAt   *time.Time     `json:"ended_at"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
 
 	Players []MatchPlayer `json:"players,omitzero" model:"has_many"`
 }

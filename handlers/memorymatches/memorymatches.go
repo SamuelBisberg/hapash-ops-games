@@ -30,7 +30,7 @@ func Show(r *web.Request) *web.Response {
 
 	var shown *CurrentMatch
 	if match != nil {
-		view, err := actions.MatchView(r, *match, 0)
+		view, _, err := actions.MatchView(r, *match, 0)
 		if err != nil {
 			return web.Fail(err)
 		}

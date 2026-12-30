@@ -15,6 +15,9 @@ type Room struct {
 	GameID games.ID `json:"game_id"`
 	// HostID is the ID of a RoomPlayer.
 	HostID *int64 `json:"host_id"`
+	// TimeLimit is the seconds each Turn or Round gets, and Penalty what running out costs.
+	TimeLimit int           `json:"time_limit"`
+	Penalty   games.Penalty `json:"penalty"`
 	// LastActivityAt is when a Player last did something, which a check-in isn't.
 	LastActivityAt time.Time  `json:"last_activity_at"`
 	ClosedAt       *time.Time `json:"closed_at"`

@@ -93,7 +93,7 @@ func TestMemoryMatchRulesHaveNoTimeLimit(t *testing.T) {
 	state := unshuffled.Begin([]int{0})
 	choose(t, state, 0)
 
-	state.Expire()
+	state.Expire(games.NoPenalty)
 
 	if got := state.Results(); got != nil {
 		t.Errorf("want the Match to go on, got %+v", got)

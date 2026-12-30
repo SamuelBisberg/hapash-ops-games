@@ -13,6 +13,9 @@ var ticTacToeLines = [][]int{
 	{0, 4, 8}, {2, 4, 6},
 }
 
+// Turns in a row without a choice that end a Match, so that it can't run for ever.
+const ticTacToePasses = 3
+
 // TicTacToeRules have two seats take squares in Turns, the first seat first.
 type TicTacToeRules struct{}
 
@@ -37,6 +40,9 @@ type ticTacToeState struct {
 	Turn    int     `json:"turn"`
 	// Removed is the seat that was taken out of the Match, which loses it.
 	Removed *int `json:"removed"`
+	// Ended is how many Turns are over, and Passed how many of the latest had no choice.
+	Ended  int `json:"ended"`
+	Passed int `json:"passed"`
 }
 
 func (TicTacToeRules) Begin(seats []int) State {
@@ -68,13 +74,33 @@ func (s *ticTacToeState) Choose(seat, choice int) error {
 	}
 
 	s.Squares[choice] = &seat
-	s.Turn = s.opponent(seat)
+	s.Passed = 0
+	s.endTurn()
 
 	return nil
 }
 
-// Expire does nothing, as a Match has no time limit yet.
-func (s *ticTacToeState) Expire() {}
+// Expire loses the Match for the seat whose Turn it is, or without a penalty passes the Turn.
+func (s *ticTacToeState) Expire(penalty Penalty) {
+	switch {
+	case s.Results() != nil:
+	case penalty == LosePenalty:
+		s.Remove(s.Turn)
+		s.Ended++
+	default:
+		s.Passed++
+		s.endTurn()
+	}
+}
+
+func (s *ticTacToeState) Step() int {
+	return s.Ended
+}
+
+func (s *ticTacToeState) endTurn() {
+	s.Ended++
+	s.Turn = s.opponent(s.Turn)
+}
 
 func (s *ticTacToeState) Remove(seat int) {
 	if slices.Contains(s.Seats[:], seat) && s.Results() == nil {
@@ -101,7 +127,7 @@ func (s *ticTacToeState) Results() []Result {
 		return s.wonBy(s.opponent(*s.Removed))
 	case line != nil:
 		return s.wonBy(*s.Squares[line[0]])
-	case s.filled() == len(s.Squares):
+	case s.filled() == len(s.Squares), s.Passed == ticTacToePasses:
 		return []Result{{Seat: s.Seats[0], Outcome: Draw}, {Seat: s.Seats[1], Outcome: Draw}}
 	default:
 		return nil

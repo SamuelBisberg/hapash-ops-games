@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 
+	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/urls"
 	"go.laravel.com/validation"
@@ -37,6 +38,9 @@ type lobby struct {
 	Game     games.Game    `json:"game"`
 	Capacity int           `json:"capacity"`
 	Players  []lobbyPlayer `json:"players"`
+	// TimeLimit is the seconds each Turn or Round gets, and Penalty what running out costs.
+	TimeLimit int           `json:"time_limit"`
+	Penalty   games.Penalty `json:"penalty"`
 	// Playing is true while a Match is being played.
 	Playing bool `json:"playing"`
 	// Match is the latest Match, to those who played in it.
@@ -46,11 +50,15 @@ type lobby struct {
 }
 
 type roomMatch struct {
-	ID       int64         `json:"id"`
-	Game     games.ID      `json:"game"`
-	Board    any           `json:"board"`
-	Finished bool          `json:"finished"`
-	Players  []matchPlayer `json:"players"`
+	ID    int64    `json:"id"`
+	Game  games.ID `json:"game"`
+	Board any      `json:"board"`
+	// Step is the Turn or Round being played, which a choice says it was made in.
+	Step int `json:"step"`
+	// SecondsLeft is how long the Turn or Round still has, or nil once the Match is over.
+	SecondsLeft *float64      `json:"seconds_left"`
+	Finished    bool          `json:"finished"`
+	Players     []matchPlayer `json:"players"`
 }
 
 type matchPlayer struct {
@@ -86,7 +94,7 @@ func Store(r *web.Request) *web.Response {
 		host.Nickname = form.Nickname
 	}
 
-	room, err := actions.OpenRoom(r, game.ID, host)
+	room, err := actions.OpenRoom(r, game, host)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -128,7 +136,7 @@ func matchOf(r *web.Request, match models.Match, player actions.Player) (*roomMa
 		return nil, nil
 	}
 
-	board, err := actions.MatchView(r, match, match.Players[mine].Seat)
+	board, step, err := actions.MatchView(r, match, match.Players[mine].Seat)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +145,11 @@ func matchOf(r *web.Request, match models.Match, player actions.Player) (*roomMa
 		ID:       match.ID,
 		Game:     match.GameID,
 		Board:    board,
+		Step:     step,
 		Finished: match.Status == models.MatchFinished,
+	}
+	if match.Deadline != nil {
+		shown.SecondsLeft = new(max(match.Deadline.Sub(date.Now(r)).Seconds(), 0))
 	}
 	for i, seated := range match.Players {
 		shown.Players = append(shown.Players, matchPlayer{
@@ -171,7 +183,14 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 		return lobby{}, err
 	}
 
-	view := lobby{Code: room.Code, Link: link, Game: game, Capacity: models.RoomCapacity}
+	view := lobby{
+		Code:      room.Code,
+		Link:      link,
+		Game:      game,
+		Capacity:  models.RoomCapacity,
+		TimeLimit: room.TimeLimit,
+		Penalty:   room.Penalty,
+	}
 	playing := len(actions.Playing(game, members))
 	for i, member := range members {
 		view.Players = append(view.Players, lobbyPlayer{
