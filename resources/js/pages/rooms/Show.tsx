@@ -1,4 +1,3 @@
-import { usePoll } from '@inertiajs/react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -18,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useUpdates } from '@/hooks/use-updates';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 import type { Penalty, RoomMatch } from '@/types/rooms';
@@ -28,6 +28,8 @@ type AnyMatch =
     | (RoomMatch<LowestUniqueNumberBoard> & { game: 'lowest-unique-number' });
 
 interface Room {
+    /** Where the Room's screens hear that it has changed. */
+    channel: string;
     code: string;
     link: string;
     game: Game;
@@ -62,7 +64,7 @@ interface Room {
 /** A Room: its Lobby between Matches, and the Match while one is on. */
 export default function Show({ room }: { room: Room }) {
     // Keeps checking in from a background tab, so that the Player still counts as there.
-    usePoll(1500, { only: ['room'] }, { background: 'continue', mode: 'rest' });
+    useUpdates(room.channel, { only: ['room'] }, 1500);
     // A result stays up until the Player goes back to the Lobby.
     const [seen, setSeen] = useState<number>();
     const me = room.players.find((player) => player.you);

@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/events"
 	"app/models"
 	"app/rules"
 	"app/services"
@@ -33,6 +34,8 @@ func (f *NewRoom) Rules(r *web.Request) (validation.Rules, error) {
 }
 
 type lobby struct {
+	// Channel is where the Room's screens hear that it has changed, with sockets on.
+	Channel  string        `json:"channel"`
 	Code     string        `json:"code"`
 	Link     string        `json:"link"`
 	Game     games.Game    `json:"game"`
@@ -149,6 +152,7 @@ func outside(r *web.Request, room models.Room, game games.Game, player actions.P
 	// A member here was let in since FindRoom looked, so their next check finds them.
 	if place.Status == models.RoomRequested || place.Status == models.RoomMember {
 		return inertia.Render("rooms/Waiting", inertia.Props{
+			"channel": events.RoomChannel(room.ID),
 			"code":    room.Code,
 			"game":    game,
 			"request": joinRequest{ID: place.ID, Nickname: place.Nickname},
@@ -230,6 +234,7 @@ func lobbyOf(r *web.Request, room models.Room, game games.Game, player actions.P
 	}
 
 	view := lobby{
+		Channel:   events.RoomChannel(room.ID),
 		Code:      room.Code,
 		Link:      link,
 		Game:      game,

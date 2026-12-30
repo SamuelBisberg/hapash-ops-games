@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/events"
 	"app/models"
 	"app/rules"
 	"app/services"
@@ -89,6 +90,7 @@ func Show(r *web.Request) *web.Response {
 		game, _ := services.From(r).Games.Find(room.GameID)
 
 		return inertia.Render("rooms/Waiting", inertia.Props{
+			"channel": events.RoomChannel(room.ID),
 			"room":    room.ID,
 			"game":    game,
 			"request": inertia.Props{"id": place.ID, "nickname": place.Nickname},

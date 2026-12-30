@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"go.laravel.com/broadcasttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/webtest"
 
@@ -107,6 +108,8 @@ func TestARoomOnlySwitchesToAPlayableGameThatIsOffered(t *testing.T) {
 
 func TestARoomSwitchesToAGameThatRequiresSocketsWhileTheyAreOn(t *testing.T) {
 	dana := withASocketGame(tests.New(t, socketsSwitchedOn()))
+	// No socket server runs for the updates to go to.
+	broadcasttest.New(dana)
 	code := createRoom(t, dana, "Dana")
 
 	switchGame(dana, code, "made-up").AssertValid()

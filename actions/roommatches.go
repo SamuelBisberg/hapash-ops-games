@@ -115,7 +115,11 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 			return err
 		}
 
-		return clearForNextMatch(ctx, locked)
+		if err := clearForNextMatch(ctx, locked); err != nil {
+			return err
+		}
+
+		return roomChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("starting a Room's Match: %w", err)
@@ -191,9 +195,11 @@ func ChangeSettings(ctx context.Context, room models.Room, player Player, timeLi
 		if err := model.Update(ctx, &locked, db.Values{"time_limit": timeLimit, "penalty": penalty}); err != nil {
 			return err
 		}
-		_, err = membersOf(locked).Update(ctx, db.Values{"ready": false})
+		if _, err = membersOf(locked).Update(ctx, db.Values{"ready": false}); err != nil {
+			return err
+		}
 
-		return err
+		return lobbyChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("changing a Room's settings: %w", err)
@@ -248,7 +254,11 @@ func SwitchGame(ctx context.Context, room models.Room, player Player, game games
 			return err
 		}
 
-		return clearForNextMatch(ctx, locked)
+		if err := clearForNextMatch(ctx, locked); err != nil {
+			return err
+		}
+
+		return lobbyChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("switching a Room's Game: %w", err)
@@ -279,7 +289,11 @@ func SetReady(ctx context.Context, room models.Room, player Player, ready bool) 
 			return err
 		}
 
-		return model.Update(ctx, &me, db.Values{"ready": ready})
+		if err := model.Update(ctx, &me, db.Values{"ready": ready}); err != nil {
+			return err
+		}
+
+		return lobbyChanged(ctx, room.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("setting a Player ready: %w", err)

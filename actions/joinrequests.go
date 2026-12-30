@@ -104,7 +104,11 @@ func answerJoinRequest(
 			return err
 		}
 
-		return answer(ctx, &request)
+		if err := answer(ctx, &request); err != nil {
+			return err
+		}
+
+		return roomChanged(ctx, locked.ID)
 	})
 	if err != nil {
 		return fmt.Errorf("answering a Join Request: %w", err)

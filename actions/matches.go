@@ -96,7 +96,19 @@ func Choose(ctx context.Context, matchID int64, seat, choice int, step *int) err
 			return err
 		}
 
-		return saveState(ctx, &match, state)
+		if err := saveState(ctx, &match, state); err != nil {
+			return err
+		}
+
+		switch {
+		case match.RoomID != nil:
+			return roomChanged(ctx, *match.RoomID)
+		case state.Results() != nil:
+			// The Hub pops up its result.
+			return hubChanged(ctx)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("applying a choice: %w", err)

@@ -1,10 +1,12 @@
 package feature_test
 
 import (
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
 
+	"go.laravel.com/broadcasttest"
 	"go.laravel.com/laraveltest"
 
 	"app/services"
@@ -70,4 +72,64 @@ func TestSocketsThatAreOffAreNotWarnedAbout(t *testing.T) {
 	if strings.Contains(logs.String(), "REVERB_") {
 		t.Errorf("want no warning, got:\n%s", logs)
 	}
+}
+
+// socketRoom is a running Match of a Game that requires sockets, in a Room made while
+// they were on. Tic-Tac-Toe is made to require them, as no real Game does.
+func socketRoom(t *testing.T) (dana, noa *laraveltest.Client, code string) {
+	t.Helper()
+
+	dana = tests.New(t, socketsSwitchedOn())
+	// No socket server runs for the updates to go to.
+	broadcasttest.New(dana)
+	catalog := slices.Clone(games.All)
+	i := slices.IndexFunc(catalog, func(g games.Game) bool { return g.ID == games.TicTacToe })
+	catalog[i].RequiresSockets = true
+	services.From(dana.Context()).Games = catalog
+	code = createRoom(t, dana, "Dana")
+	noa = dana.NewBrowser()
+	joinRoom(noa, code, "Noa").AssertValid()
+	newMatch(t, dana, noa, code)
+
+	return dana, noa, code
+}
+
+// switchSocketsOff is what restarting the application with them off does.
+func switchSocketsOff(client *laraveltest.Client) {
+	services.From(client.Context()).Sockets = false
+}
+
+const needsSockets = "This Game needs live updates, which are switched off."
+
+func TestNoRoomOfAGameThatRequiresSocketsIsCreatedWhileTheyAreOff(t *testing.T) {
+	client := withASocketGame(tests.New(t))
+
+	client.From("/").Post("/rooms", url.Values{"game": {"made-up"}, "nickname": {"Dana"}}).AssertInvalid("game")
+
+	client.AssertDatabaseCount("rooms", 0)
+}
+
+func TestARoomOfAGameThatRequiresSocketsIsNotOpenedWhileTheyAreOff(t *testing.T) {
+	dana, noa, code := socketRoom(t)
+	switchSocketsOff(dana)
+
+	for _, player := range []*laraveltest.Client{dana, noa, dana.NewBrowser()} {
+		assertSentToTheHub(player.Get("/rooms/"+code), needsSockets)
+	}
+	assertSentToTheHub(joinRoom(dana.NewBrowser(), code, "Gil"), needsSockets)
+	dana.NewBrowser().From("/").Post("/room-entries", url.Values{"code": {code}}).
+		AssertInvalidMessage("code", needsSockets)
+	dana.AssertDatabaseCount("room_players", 2)
+}
+
+func TestSuchARoomIsNeitherListedNorAskedIntoWhileSocketsAreOff(t *testing.T) {
+	dana, _, code := socketRoom(t)
+	gil, liv := dana.NewBrowser(), dana.NewBrowser()
+	path := liveRequestPath(t, dana, code)
+	askToJoin(liv, path, "Liv").AssertValid()
+	switchSocketsOff(dana)
+
+	assertNothingLive(t, gil)
+	askToJoin(gil, path, "Gil").AssertRedirect("/").AssertInvalidMessage("live", needsSockets)
+	liv.Get(path).AssertRedirectToRoute("home").AssertInvalidMessage("live", needsSockets)
 }

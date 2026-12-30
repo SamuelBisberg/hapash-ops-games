@@ -75,6 +75,12 @@ func DeleteAccount(ctx context.Context, user *models.User) error {
 			return err
 		}
 
+		// Listed before the records are unlinked: the Rooms in use that show them.
+		rooms, err := roomsOf(ctx, user.ID)
+		if err != nil {
+			return err
+		}
+
 		// Renamed before the delete, which unlinks them...
 		_, err = model.Query[models.MatchPlayer]().
 			WhereEq("user_id", user.ID).
@@ -98,15 +104,32 @@ func DeleteAccount(ctx context.Context, user *models.User) error {
 			return err
 		}
 
-		_, err = models.AsLoaded(user).Delete(ctx)
+		if _, err = models.AsLoaded(user).Delete(ctx); err != nil {
+			return err
+		}
 
-		return err
+		for _, room := range rooms {
+			if err := roomChanged(ctx, room.ID); err != nil {
+				return err
+			}
+		}
+
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("deleting an Account: %w", err)
 	}
 
 	return nil
+}
+
+// roomsOf lists the Rooms still in use that the Account has a place in, or had one.
+func roomsOf(ctx context.Context, userID int64) ([]models.Room, error) {
+	return model.Query[models.Room]().
+		WhereNull("closed_at").
+		Where("last_activity_at", ">", date.Now(ctx).Add(-closesAfter)).
+		WhereRaw("exists (select 1 from room_players where room_players.room_id = rooms.id and room_players.user_id = ?)", userID).
+		Get(ctx)
 }
 
 // ResetPassword sets a new password from a reset link. Following the link proves the
