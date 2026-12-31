@@ -20,12 +20,14 @@ interface Props {
 export default function Hub({ games, query, favorites, live }: Props) {
     const showLive = useLiveNowShown();
     const narrowed = isNarrowed(query);
+    // A heart emptied here or in Settings doesn't ask for the Games again, so its card is left out here.
+    const shown = query.favorites ? games.filter((game) => favorites.includes(game.id)) : games;
 
     return (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
             <HubFilters query={query} />
             {showLive && <LiveNow matches={live} hidden={narrowed} />}
-            {narrowed && games.length === 0 ? (
+            {narrowed && shown.length === 0 ? (
                 <Empty className="border">
                     <EmptyHeader>
                         <EmptyTitle>No Games found</EmptyTitle>
@@ -39,7 +41,7 @@ export default function Hub({ games, query, favorites, live }: Props) {
                 </Empty>
             ) : (
                 <ul aria-label="Games" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {games.map((game) => (
+                    {shown.map((game) => (
                         <li key={game.id} className="grid">
                             <GameCard game={game} favorite={favorites.includes(game.id)} />
                         </li>

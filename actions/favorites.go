@@ -26,6 +26,36 @@ func Favorites(ctx context.Context, user *models.User) ([]games.ID, error) {
 	return append([]games.ID{}, ids...), nil
 }
 
+// FavoriteGame is a Favorite as Settings lists it.
+type FavoriteGame struct {
+	ID   games.ID `json:"id"`
+	Name string   `json:"name"`
+}
+
+// FavoriteGames names the Account's Favorites, in the order of [Favorites].
+func FavoriteGames(ctx context.Context, user *models.User) ([]FavoriteGame, error) {
+	ids, err := Favorites(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := model.Query[models.Game]().WhereIn("game_id", ids).Get(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("naming the Favorites: %w", err)
+	}
+	names := map[games.ID]string{}
+	for _, row := range rows {
+		names[row.GameID] = row.Name
+	}
+
+	named := []FavoriteGame{}
+	for _, id := range ids {
+		named = append(named, FavoriteGame{ID: id, Name: names[id]})
+	}
+
+	return named, nil
+}
+
 // AddFavorite makes the Game a Favorite of the Account, if it isn't one already. It
 // reports false when there is no such Game.
 func AddFavorite(ctx context.Context, user *models.User, game games.ID) (bool, error) {

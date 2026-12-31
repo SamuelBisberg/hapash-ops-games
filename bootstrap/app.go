@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"context"
+
 	"github.com/spatie/laravel-medialibrary-go"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -88,8 +90,12 @@ func share(r *web.Request) (inertia.Props, error) {
 		"brand":   brand.App,
 		"avatar":  avatar,
 		"avatars": inertia.Once(inertia.Lazy(actions.Avatars)),
-		"status":  r.Session().Get("status"),
-		"auth":    inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
+		// Settings opens over any page, and asks for these when it shows them.
+		"favorite_games": inertia.Optional(func(ctx context.Context) ([]actions.FavoriteGame, error) {
+			return actions.FavoriteGames(ctx, models.CurrentUser(ctx))
+		}),
+		"status": r.Session().Get("status"),
+		"auth":   inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
 		// The browser connects only when it is told where to.
 		"sockets": server,
 	}, nil

@@ -15,7 +15,7 @@ const GamePicture = "picture"
 // same GameID, which a Game that is only announced needn't be in.
 type Game struct {
 	ID          int64         `json:"-"`
-	GameID      games.ID      `json:"id"`
+	GameID      games.ID      `json:"id" search:"filterable"`
 	Name        string        `json:"name" search:"text"`
 	Description string        `json:"description" search:"text"`
 	Section     games.Section `json:"section" search:"filterable"`

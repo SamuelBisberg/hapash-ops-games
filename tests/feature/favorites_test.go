@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
 
 	"app/database/factories"
 )
@@ -92,4 +93,30 @@ func TestDeletingAnAccountDeletesItsFavorites(t *testing.T) {
 	deleteAccount(client, `{"password":"password"}`).AssertGuest()
 
 	client.AssertDatabaseCount("favorites", 0)
+}
+
+// settingsFavorites loads the list in Settings, which a page is sent only when it asks.
+func settingsFavorites(client *laraveltest.Client) *webtest.Response {
+	return client.Get("/").AssertInertia("Hub").ReloadOnly("favorite_games")
+}
+
+func TestSettingsListsTheFavoritesByName(t *testing.T) {
+	client := favoritingPlayer(t)
+	client.Post("/favorites/chess", nil)
+	client.Post("/favorites/memory-match", nil)
+
+	settingsFavorites(client).AssertProp("favorite_games", []map[string]any{
+		{"id": "chess", "name": "Chess"},
+		{"id": "memory-match", "name": "Memory Match"},
+	})
+	client.Get("/").AssertPropMissing("favorite_games")
+}
+
+func TestRemovingAFavoriteTakesItOffTheListInSettings(t *testing.T) {
+	client := favoritingPlayer(t)
+	client.Post("/favorites/chess", nil)
+
+	client.From("/").Delete("/favorites/chess").AssertRedirect("/")
+
+	settingsFavorites(client).AssertProp("favorite_games", []map[string]any{})
 }
