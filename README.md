@@ -10,6 +10,16 @@ laravel db:seed avatars
 
 The originals are in `support/avatars/pictures`, built into the binary, and `CREDITS.md` there says where each came from. To keep them in S3 instead, set `MEDIA_DISK`. No conversions are made, so ImageMagick and a queue worker aren't needed.
 
+## Games
+
+The Hub's cards are rows of the `games` table. A seeder adds the Games that are in code, each with its picture from `support/games/pictures`, and on a later run overwrites only what code owns (type, numbers of Players, whether sockets are needed and whether it is playable), so edited names, descriptions, lengths and pictures stay. Run it once after migrating, and again on each release (with `--force` in production):
+
+```shell
+laravel db:seed games
+```
+
+Rows added by hand show as cards too, and the seeder leaves them alone.
+
 ## Live updates over sockets
 
 `LIVE_UPDATES` in `.env` chooses how Rooms and the Hub hear of changes:

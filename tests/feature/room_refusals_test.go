@@ -192,7 +192,7 @@ func TestARoomHoldsFifteenPlayers(t *testing.T) {
 func TestOnlyAPlayableMultiplayerGameThatIsOfferedGetsARoom(t *testing.T) {
 	for _, game := range []string{"", "made-up", "memory-match", "chess", "nothing"} {
 		t.Run(game, func(t *testing.T) {
-			client := withASocketGame(tests.New(t))
+			client := withASocketGame(t, tests.New(t))
 
 			client.From("/").Post("/rooms", url.Values{"game": {game}, "nickname": {"Dana"}}).
 				AssertInvalid("game")

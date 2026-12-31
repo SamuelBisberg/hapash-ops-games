@@ -32,22 +32,22 @@ export function LiveNow({ matches }: { matches: LiveMatch[] }) {
     }, [refresh]);
 
     return (
-        <section aria-labelledby="live-now" className="flex flex-col gap-3">
+        <section aria-labelledby="live-now" className="flex min-w-0 flex-col gap-2">
             <Toaster />
-            <h2 id="live-now" className="font-heading text-lg font-semibold">
+            <h2 id="live-now" className="font-heading text-sm font-semibold">
                 Live Now
             </h2>
             {matches.length === 0 ? (
-                <Empty className="border">
+                <Empty className="border py-3">
                     <EmptyHeader>
                         <EmptyDescription>No Matches are being played right now.</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             ) : (
-                <ItemGroup>
+                <ItemGroup className="flex-row items-stretch overflow-x-auto pb-1">
                     {matches.map((match) => (
-                        <Item key={match.room} variant="outline" role="listitem">
-                            <ItemContent className="min-w-48">
+                        <Item key={match.room} variant="outline" size="sm" role="listitem" className="w-72 shrink-0">
+                            <ItemContent className="min-w-0">
                                 <ItemTitle>{match.game}</ItemTitle>
                                 <ItemDescription>{match.progress}</ItemDescription>
                                 <Players players={match.players} />

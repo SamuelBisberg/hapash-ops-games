@@ -41,8 +41,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	games, err := actions.HubGames(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Hub", inertia.Props{
-		"games":    services.From(r).OfferedGames(),
+		"games":    games,
 		"nickname": player.Nickname,
 		"live":     live,
 		"results":  finished,

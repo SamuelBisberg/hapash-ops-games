@@ -95,7 +95,7 @@ func TestTheGameStaysPutWhileAMatchIsPlayed(t *testing.T) {
 
 func TestARoomOnlySwitchesToAPlayableGameThatIsOffered(t *testing.T) {
 	dana, _, code := ticTacToeRoom(t)
-	withASocketGame(dana)
+	withASocketGame(t, dana)
 
 	// Coming soon, Single-player, unknown, and one that requires sockets while they're off.
 	for _, game := range []string{"chess", "memory-match", "ludo", "made-up"} {
@@ -107,7 +107,7 @@ func TestARoomOnlySwitchesToAPlayableGameThatIsOffered(t *testing.T) {
 }
 
 func TestARoomSwitchesToAGameThatRequiresSocketsWhileTheyAreOn(t *testing.T) {
-	dana := withASocketGame(tests.New(t, socketsSwitchedOn()))
+	dana := withASocketGame(t, tests.New(t, socketsSwitchedOn()))
 	// No socket server runs for the updates to go to.
 	broadcasttest.New(dana)
 	code := createRoom(t, dana, "Dana")
@@ -131,7 +131,7 @@ func offeredGames(player *laraveltest.Client, code string) []string {
 
 func TestTheHostIsOfferedTheGamesToSwitchToBetweenMatches(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
-	withASocketGame(dana)
+	withASocketGame(t, dana)
 	want := []string{"tic-tac-toe", "lowest-unique-number"}
 
 	if got := offeredGames(dana, code); !slices.Equal(got, want) {

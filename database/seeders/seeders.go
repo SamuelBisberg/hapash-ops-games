@@ -11,6 +11,7 @@ import (
 
 var All = []laravel.Seeder{
 	{Name: "avatars", Run: avatars},
+	{Name: "games", Run: games},
 	{Name: "database", Run: database, WithoutEvents: true},
 }
 
