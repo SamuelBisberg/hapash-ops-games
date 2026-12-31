@@ -15,8 +15,11 @@ import (
 	"app/support/games"
 )
 
-// mostPlayers is the highest number of Players the Hub filters by.
-const mostPlayers = 15
+// The Hub filters by numbers of Players between these.
+const (
+	fewestPlayers = 1
+	mostPlayers   = 15
+)
 
 // HubGame is a Game as its card on the Hub shows it.
 type HubGame struct {
@@ -41,8 +44,10 @@ type HubQuery struct {
 	Q string `json:"q"`
 	// Type keeps only the Games of one section, or is empty for both.
 	Type games.Section `json:"type"`
-	// Players keeps only the Games that take that many, or is 0 for any number.
-	Players int `json:"players"`
+	// PlayersFrom and PlayersTo keep only the Games that take some number of Players in that
+	// range. Either is 0 when that end is open.
+	PlayersFrom int `json:"players_from"`
+	PlayersTo   int `json:"players_to"`
 	// Length keeps only the Games that last up to that many minutes, or is 0 for any length.
 	Length int `json:"length"`
 	// Favorites keeps only the Player's Favorites.
@@ -58,8 +63,15 @@ func (q HubQuery) Normalized(account bool) HubQuery {
 	if q.Type != games.SinglePlayer && q.Type != games.Multiplayer {
 		q.Type = ""
 	}
-	if q.Players < 1 || q.Players > mostPlayers {
-		q.Players = 0
+	// The ends of what is offered narrow nothing, so they are left open.
+	if q.PlayersFrom <= fewestPlayers || q.PlayersFrom > mostPlayers {
+		q.PlayersFrom = 0
+	}
+	if q.PlayersTo < fewestPlayers || q.PlayersTo >= mostPlayers {
+		q.PlayersTo = 0
+	}
+	if q.PlayersTo > 0 && q.PlayersFrom > q.PlayersTo {
+		q.PlayersFrom, q.PlayersTo = q.PlayersTo, q.PlayersFrom
 	}
 	if q.Length != 2 && q.Length != 5 {
 		q.Length = 0
@@ -82,8 +94,11 @@ func HubGames(ctx context.Context, asked HubQuery, favorites []games.ID) ([]HubG
 	if asked.Type != "" {
 		query = query.WhereEq("section", asked.Type)
 	}
-	if asked.Players > 0 {
-		query = query.WhereLe("min_players", asked.Players).WhereGe("max_players", asked.Players)
+	if asked.PlayersFrom > 0 {
+		query = query.WhereGe("max_players", asked.PlayersFrom)
+	}
+	if asked.PlayersTo > 0 {
+		query = query.WhereLe("min_players", asked.PlayersTo)
 	}
 	if asked.Length > 0 {
 		// 0 minutes is a length that isn't known.

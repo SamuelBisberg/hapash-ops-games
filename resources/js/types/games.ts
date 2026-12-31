@@ -29,8 +29,9 @@ export interface HubQuery {
     q: string;
     /** Empty for both. */
     type: '' | Game['section'];
-    /** 0 for any number. */
-    players: number;
+    /** 0 when that end of the range is open. */
+    players_from: number;
+    players_to: number;
     /** The most minutes a Match may last, or 0 for any length. */
     length: number;
     /** Only the Player's Favorites. Always false for a Guest. */

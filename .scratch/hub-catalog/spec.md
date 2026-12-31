@@ -27,7 +27,7 @@ The Hub becomes one grid of Game cards with pictures. A search bar sits in the a
 ### Filters and sort
 
 7. As a Player, I want to filter by Single-player or Multiplayer.
-8. As a Player, I want to filter to Games that work for a given number of Players.
+8. As a Player, I want to filter to Games that work for a range of numbers of Players.
 9. As a Player, I want to filter by length: up to 2 minutes, up to 5 minutes, or any.
 10. As a Player, I want filters to combine.
 11. As a Player, I want filters closed until I ask for them, with the number of active ones on the button.
@@ -72,7 +72,7 @@ See ADR 0003.
 
 - The model is searchable through the framework's search package with the `database` engine. Name and description are the searched text.
 - Games that require sockets are left out of the query while sockets are off.
-- Number of Players matches Games whose minimum is at most N and maximum at least N.
+- Number of Players is a range. A Game matches if it takes any number in it: its minimum is at most the upper end and its maximum at least the lower end.
 - A length filter leaves out Games whose length is unknown.
 - "Needs sockets" is shown on the card and is not a filter.
 - Every sort puts playable Games first, then orders by the chosen value, then by a stable tie-break.
@@ -102,7 +102,7 @@ See ADR 0003.
 | Filters, desktop | `Accordion` (add), closed by default, with Reset on the header row |
 | Filters, phone | `Drawer` (add), closed by default |
 | Sort | `Select` (add) |
-| Filter choices | `ToggleGroup`; `Slider` for the number of Players, from 0 (any) to 15 |
+| Filter choices | `ToggleGroup`; a two-thumb `Slider` for the number of Players, from 1 to 15 |
 | Favorite | `Toggle` with a heart icon |
 | Card | `Card` and `Badge` with lucide icons |
 | Nothing found, loading | `Empty`, `Spinner` |
@@ -131,6 +131,6 @@ These were filled in while writing and were not discussed, so change any that ar
 
 - Wherever the app shows a Game's name or length (Rooms, Live Now, pop-ups), it reads the table, so that a later edit shows everywhere.
 - A Coming soon Game can be a Favorite.
-- "Number of Players" offers any number from 1 to 15.
+- "Number of Players" offers a range within 1 to 15; the full range means any.
 - The filter by Favorites is not offered to Guests.
 - A reset clears the search and filters and keeps the sort.

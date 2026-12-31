@@ -183,22 +183,36 @@ function Choices({ query }: { query: HubQuery }) {
     );
 }
 
-/** 0 is any number. The list is asked for when the thumb is let go, not at every step of a drag. */
+const fewestPlayers = 1;
+const mostPlayers = 15;
+
+/** The list is asked for when a thumb is let go, not at every step of a drag. */
 function PlayersSlider({ query }: { query: HubQuery }) {
-    const [dragged, setDragged] = useState<number | null>(null);
-    const players = dragged ?? query.players;
+    const [dragged, setDragged] = useState<number[] | null>(null);
+    const [from, to] = dragged ?? [query.players_from || fewestPlayers, query.players_to || mostPlayers];
+
+    let asked = from === to ? String(from) : `${from} to ${to}`;
+    if (from === fewestPlayers && to === mostPlayers) {
+        asked = 'Any';
+    }
 
     return (
         <FieldSet className="max-w-sm">
-            <FieldLegend variant="label">Number of Players: {players || 'Any'}</FieldLegend>
+            <FieldLegend variant="label">Number of Players: {asked}</FieldLegend>
             <Slider
-                aria-label="Number of Players"
-                min={0}
-                max={15}
+                thumbLabels={['Fewest Players', 'Most Players']}
+                min={fewestPlayers}
+                max={mostPlayers}
                 step={1}
-                value={[players]}
-                onValueChange={([value]) => setDragged(value)}
-                onValueCommit={([value]) => askHub({ ...query, players: value })}
+                value={[from, to]}
+                onValueChange={setDragged}
+                onValueCommit={([from, to]) =>
+                    askHub({
+                        ...query,
+                        players_from: from === fewestPlayers ? 0 : from,
+                        players_to: to === mostPlayers ? 0 : to,
+                    })
+                }
                 onLostPointerCapture={() => setDragged(null)}
                 onKeyUp={() => setDragged(null)}
                 // Keeps a drag along the slider from moving the phone's drawer.

@@ -29,13 +29,15 @@ func TestFilteringByTypeListsOnlyThatKindOfGame(t *testing.T) {
 	assertListed(t, client, "type=multiplayer", "tic-tac-toe", "lowest-unique-number", "chess")
 }
 
-func TestFilteringByPlayersListsTheGamesThatTakeThatMany(t *testing.T) {
+func TestFilteringByPlayersListsTheGamesThatTakeANumberInTheRange(t *testing.T) {
 	client := seededGames(t)
 
-	assertListed(t, client, "players=1", "memory-match", "code-breaker")
-	assertListed(t, client, "players=2", "tic-tac-toe", "chess")
-	assertListed(t, client, "players=3", "lowest-unique-number")
-	assertListed(t, client, "players=15", "lowest-unique-number")
+	assertListed(t, client, "players_from=1&players_to=1", "memory-match", "code-breaker")
+	assertListed(t, client, "players_from=2&players_to=2", "tic-tac-toe", "chess")
+	assertListed(t, client, "players_from=3&players_to=3", "lowest-unique-number")
+	assertListed(t, client, "players_from=15", "lowest-unique-number")
+	assertListed(t, client, "players_from=2&players_to=3", "tic-tac-toe", "lowest-unique-number", "chess")
+	assertListed(t, client, "players_from=3&players_to=2", "tic-tac-toe", "lowest-unique-number", "chess")
 }
 
 func TestFilteringByLengthLeavesOutGamesOfUnknownLength(t *testing.T) {
@@ -48,7 +50,7 @@ func TestFilteringByLengthLeavesOutGamesOfUnknownLength(t *testing.T) {
 func TestFiltersCombineWithEachOtherAndWithTheSearch(t *testing.T) {
 	client := seededGames(t)
 
-	assertListed(t, client, "type=multiplayer&players=2&length=5", "tic-tac-toe")
+	assertListed(t, client, "type=multiplayer&players_from=2&players_to=2&length=5", "tic-tac-toe")
 	assertListed(t, client, "type=multiplayer&q=che", "chess")
 	assertListed(t, client, "length=2&q=che")
 }
@@ -58,20 +60,20 @@ func TestUnknownFilterValuesFallBackToTheDefaults(t *testing.T) {
 	everything := []string{"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess"}
 
 	for _, unknown := range []string{
-		"type=puzzle&players=16&length=3",
-		"players=-1&length=-2",
-		"players=two&length=short",
+		"type=puzzle&players_from=16&players_to=15&length=3",
+		"players_from=-1&players_to=-1&length=-2",
+		"players_from=two&players_to=three&length=short",
 	} {
 		assertListed(t, client, unknown, everything...)
 		client.Get("/?"+unknown).AssertProp("query", map[string]any{
-			"q": "", "type": "", "players": 0, "length": 0, "favorites": false, "sort": "",
+			"q": "", "type": "", "players_from": 0, "players_to": 0, "length": 0, "favorites": false, "sort": "",
 		})
 	}
 }
 
 func TestTheHubHandsBackTheFiltersItListedBy(t *testing.T) {
-	seededGames(t).Get("/?type=multiplayer&players=15&length=5").AssertOK().AssertProp("query", map[string]any{
-		"q": "", "type": "multiplayer", "players": 15, "length": 5, "favorites": false, "sort": "",
+	seededGames(t).Get("/?type=multiplayer&players_from=3&players_to=8&length=5").AssertOK().AssertProp("query", map[string]any{
+		"q": "", "type": "multiplayer", "players_from": 3, "players_to": 8, "length": 5, "favorites": false, "sort": "",
 	})
 }
 
@@ -94,7 +96,7 @@ func TestFavoritesCombineWithTheOtherFilters(t *testing.T) {
 
 	assertListed(t, client, "favorites=true&type=multiplayer", "chess")
 	client.Get("/?favorites=true&type=multiplayer").AssertProp("query", map[string]any{
-		"q": "", "type": "multiplayer", "players": 0, "length": 0, "favorites": true, "sort": "",
+		"q": "", "type": "multiplayer", "players_from": 0, "players_to": 0, "length": 0, "favorites": true, "sort": "",
 	})
 }
 
@@ -103,6 +105,6 @@ func TestAGuestAskingForFavoritesIsListedEveryGame(t *testing.T) {
 
 	assertListed(t, client, "favorites=true", "memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
 	client.Get("/?favorites=true").AssertProp("query", map[string]any{
-		"q": "", "type": "", "players": 0, "length": 0, "favorites": false, "sort": "",
+		"q": "", "type": "", "players_from": 0, "players_to": 0, "length": 0, "favorites": false, "sort": "",
 	})
 }

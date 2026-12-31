@@ -98,7 +98,7 @@ func TestTheSortIsHandedBackAndUnknownOnesFallBackToPopular(t *testing.T) {
 		"newest": "newest", "recent": "recent", "popular": "", "alphabetical": "",
 	} {
 		client.Get("/?sort="+asked).AssertProp("query", map[string]any{
-			"q": "", "type": "", "players": 0, "length": 0, "favorites": false, "sort": want,
+			"q": "", "type": "", "players_from": 0, "players_to": 0, "length": 0, "favorites": false, "sort": want,
 		})
 	}
 }
