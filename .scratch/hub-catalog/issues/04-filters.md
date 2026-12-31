@@ -8,7 +8,7 @@
 
 - [ ] Type (Single-player or Multiplayer), number of Players (1 to 15) and length (up to 2 min, up to 5 min, any) combine with each other and with the search
 - [ ] A length filter leaves out Games whose length is unknown
-- [ ] The panel is closed by default: a `Collapsible` on desktop, a `Drawer` on a phone
+- [ ] The panel is closed by default: an `Accordion` on desktop, a `Drawer` on a phone
 - [ ] The button shows how many filters are active
 - [ ] Filters are kept in the query string, and unknown values fall back to the defaults
 - [ ] Reset clears the search and filters
