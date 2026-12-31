@@ -9,7 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '
 import { Spinner } from '@/components/ui/spinner';
 import { useLiveNowShown } from '@/hooks/use-live-now';
 import AppLayout from '@/layouts/app-layout';
-import { askHub, isNarrowed, unfiltered } from '@/lib/hub-query';
+import { isNarrowed, resetHub } from '@/lib/hub-query';
 import type { HubGames, HubQuery } from '@/types/games';
 import type { LiveMatch } from '@/types/live';
 
@@ -44,7 +44,7 @@ export default function Hub({ games, query, favorites, live }: Props) {
                         <EmptyDescription>No Game matches your search and filters.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button variant="outline" onClick={() => askHub({ ...query, ...unfiltered })}>
+                        <Button variant="outline" onClick={() => resetHub(query)}>
                             Reset
                         </Button>
                     </EmptyContent>

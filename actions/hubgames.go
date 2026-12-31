@@ -17,11 +17,9 @@ import (
 )
 
 const (
-	// The Hub filters by numbers of Players between these.
 	fewestPlayers = 1
 	mostPlayers   = 15
-	// HubPageSize is how many Games the Hub loads at a time.
-	HubPageSize = 12
+	HubPageSize   = 12
 )
 
 // HubGame is a Game as its card on the Hub shows it.
@@ -145,13 +143,13 @@ func sorted(query *search.Builder[models.Game], by HubSort) *search.Builder[mode
 }
 
 // gamePictures maps the Games that have a picture to its URL, by the Game's ID.
-func gamePictures(ctx context.Context, games []models.Game) (map[string]string, error) {
+func gamePictures(ctx context.Context, listed []models.Game) (map[string]string, error) {
 	urls := map[string]string{}
-	if len(games) == 0 {
+	if len(listed) == 0 {
 		return urls, nil
 	}
-	owners := make([]any, len(games))
-	for i, game := range games {
+	owners := make([]any, len(listed))
+	for i, game := range listed {
 		owners[i] = strconv.FormatInt(game.ID, 10)
 	}
 	// Not With("media"), for the reason given in Avatars.

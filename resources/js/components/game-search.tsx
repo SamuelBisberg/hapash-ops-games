@@ -3,12 +3,11 @@ import { SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
-import { askHub } from '@/lib/hub-query';
+import { askHub, onHubReset } from '@/lib/hub-query';
 import type { HubQuery } from '@/types/games';
 
 const pause = 300;
 
-/** The Hub's search, which the list follows once the typing pauses. */
 export function GameSearch({ className }: { className?: string }) {
     const { query } = usePage<{ query: HubQuery }>().props;
     const [text, setText] = useState(query.q);
@@ -25,7 +24,17 @@ export function GameSearch({ className }: { className?: string }) {
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    // The search changed by other means, such as a reset: what is typed follows it.
+    useEffect(
+        () =>
+            onHubReset(() => {
+                clearTimeout(timer.current);
+                setText('');
+                setAsked('');
+            }),
+        [],
+    );
+
+    // The search changed by other means, such as a visit to the Hub anew: what is typed follows it.
     if (query.q !== listed) {
         setListed(query.q);
         if (query.q !== asked.trim()) {
