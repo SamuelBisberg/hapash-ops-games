@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/avatars"
+	"app/handlers/favorites"
 	"app/handlers/hub"
 	"app/handlers/joinrequests"
 	"app/handlers/livejoinrequests"
@@ -86,6 +87,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
 		route.Put("/settings/password", passwords.Update).Name("password.update")
 		route.Delete("/settings/account", accounts.Destroy).Name("account.destroy")
+		route.Post("/favorites/{game}", favorites.Store).Name("favorites.store")
+		route.Delete("/favorites/{game}", favorites.Destroy).Name("favorites.destroy")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {
