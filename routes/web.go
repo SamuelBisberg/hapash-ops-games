@@ -61,7 +61,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/rooms/{code}/listing", roomlisting.Store).Name("rooms.listing.store")
 	route.Delete("/rooms/{code}/listing", roomlisting.Destroy).Name("rooms.listing.destroy")
 
-	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
+	route.Get("/memory-match", memorymatches.Show).Name("memory-match")
 	route.Post("/memory-match", memorymatches.Store)
 	route.Delete("/memory-match", memorymatches.Destroy)
 	route.Put("/avatar", avatars.Update).Name("avatar.update")

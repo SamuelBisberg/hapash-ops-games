@@ -13,7 +13,6 @@ import (
 	"app/events"
 	"app/models"
 	"app/rules"
-	"app/services"
 	"app/support/games"
 	"app/support/guest"
 )
@@ -55,9 +54,10 @@ type roomView struct {
 }
 
 type roomMatch struct {
-	ID    int64    `json:"id"`
-	Game  games.ID `json:"game"`
-	Board any      `json:"board"`
+	ID       int64    `json:"id"`
+	Game     games.ID `json:"game"`
+	GameName string   `json:"game_name"`
+	Board    any      `json:"board"`
 	// Step is the Turn or Round being played, which a choice says it was made in.
 	Step int `json:"step"`
 	// SecondsLeft is how long the Turn or Round still has, or nil once the Match is over.
@@ -124,7 +124,10 @@ func Show(r *web.Request) *web.Response {
 		return TurnedAway(err)
 	}
 
-	game, _ := services.From(r).Games.Find(room.GameID)
+	game, err := actions.NamedGame(r, room.GameID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	player := actions.CurrentPlayer(r)
 	if !member {
 		return outside(r, room, game, player)
@@ -252,6 +255,7 @@ func matchOf(seat *actions.MatchSeat) *roomMatch {
 	shown := &roomMatch{
 		ID:          seat.Match.ID,
 		Game:        seat.Match.GameID,
+		GameName:    seat.GameName,
 		Board:       seat.Board,
 		Step:        seat.Step,
 		SecondsLeft: seat.SecondsLeft,
