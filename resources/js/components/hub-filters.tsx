@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { activeFilters, askHub, isNarrowed, unfiltered } from '@/lib/hub-query';
+import { activeFilters, askHub, isNarrowed, resetHub } from '@/lib/hub-query';
 import type { HubQuery } from '@/types/games';
 
 const types = [
@@ -47,7 +47,6 @@ const shows = [
     { value: 'favorites', label: 'Favorites only' },
 ];
 
-/** The row under the app bar, with the filters closed until they are asked for. */
 export function HubFilters({ query }: { query: HubQuery }) {
     const phone = useIsMobile();
     const active = activeFilters(query);
@@ -65,7 +64,7 @@ export function HubFilters({ query }: { query: HubQuery }) {
     );
 
     const reset = (
-        <Button variant="ghost" disabled={!isNarrowed(query)} onClick={() => askHub({ ...query, ...unfiltered })}>
+        <Button variant="ghost" disabled={!isNarrowed(query)} onClick={() => resetHub(query)}>
             Reset
         </Button>
     );

@@ -130,14 +130,10 @@ export default function Show({ room }: { room: Room }) {
                 playing={room.playing}
                 host={Boolean(me?.host)}
                 before={<JoinRequests code={room.code} requests={room.requests} bare />}
-                after={
-                    me?.host &&
-                    !room.playing &&
-                    room.players.length > room.game.max_players && (
-                        <PlayerPicker code={room.code} game={room.game} players={room.players} />
-                    )
-                }
             >
+                {me?.host && !room.playing && room.players.length > room.game.max_players && (
+                    <PlayerPicker code={room.code} game={room.game} players={room.players} />
+                )}
                 {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
                 {/* A Host who sits a Match out can still end it. */}
                 {me?.host && room.playing && <EndMatchButton action={`/rooms/${room.code}/matches`} />}

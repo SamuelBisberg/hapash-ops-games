@@ -28,7 +28,7 @@ const (
 type Game struct {
 	ID   ID     `json:"id"`
 	Name string `json:"name"`
-	// Description and Picture only seed the games table, which owns them from then on.
+	// Description only seeds the games table, as [Picture] does. The table owns both from then on.
 	Description string  `json:"-"`
 	Section     Section `json:"section"`
 	MinPlayers  int     `json:"min_players"`

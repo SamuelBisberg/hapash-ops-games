@@ -4,7 +4,7 @@ import { router } from '@inertiajs/react';
 import type { HubGames, HubQuery } from '@/types/games';
 
 /** The search and filters as they are when a Player hasn't asked for anything. */
-export const unfiltered: Pick<HubQuery, 'q' | 'type' | 'players_from' | 'players_to' | 'length' | 'favorites'> = {
+const unfiltered: Pick<HubQuery, 'q' | 'type' | 'players_from' | 'players_to' | 'length' | 'favorites'> = {
     q: '',
     type: '',
     players_from: 0,
@@ -37,6 +37,26 @@ export function askHub(query: HubQuery) {
             preserveScroll: true,
             replace: true,
         });
+}
+
+const resetListeners = new Set<() => void>();
+
+/**
+ * Tells of every Reset, even one that leaves the query's `q` empty as it was, as when the search
+ * typed hasn't been asked for yet. Returns how to stop listening.
+ */
+export function onHubReset(listener: () => void) {
+    resetListeners.add(listener);
+
+    return () => {
+        resetListeners.delete(listener);
+    };
+}
+
+/** Drops the search and the filters. */
+export function resetHub(query: HubQuery) {
+    resetListeners.forEach((listener) => listener());
+    askHub({ ...query, ...unfiltered });
 }
 
 /**

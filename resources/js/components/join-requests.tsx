@@ -11,7 +11,6 @@ interface Props {
     code: string;
     requests: { id: number; nickname: string }[];
     className?: string;
-    /** Leaves out the card, for a list that sits inside one. */
     bare?: boolean;
 }
 
