@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ClockIcon, Gamepad2Icon, RadioIcon, UserIcon, UsersIcon } from 'lucide-react';
+import { ClockIcon, Gamepad2Icon, PlayIcon, RadioIcon, UserIcon, UsersIcon } from 'lucide-react';
 
 import { CreateRoomButton } from '@/components/create-room-button';
 import { FavoriteToggle } from '@/components/favorite-toggle';
@@ -62,7 +62,13 @@ export function GameCard({ game, favorite }: { game: HubGame; favorite: boolean 
                         <CreateRoomButton game={game} />
                     ) : (
                         <Button asChild>
-                            <Link href={`/${game.id}`}>Play</Link>
+                            <Link href={`/${game.id}`}>
+                                <PlayIcon
+                                    data-icon="inline-start"
+                                    className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5 motion-safe:group-hover/button:scale-125"
+                                />
+                                Play
+                            </Link>
                         </Button>
                     )}
                 </CardFooter>

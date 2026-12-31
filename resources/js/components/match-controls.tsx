@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { HubLink } from '@/components/hub-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
@@ -34,5 +35,10 @@ export function ChoiceRefusal() {
 }
 
 export function BackToLobby({ onClick }: { onClick: () => void }) {
-    return <Button onClick={onClick}>Back to Lobby</Button>;
+    return (
+        <div className="flex flex-col gap-2">
+            <Button onClick={onClick}>Back to Lobby</Button>
+            <HubLink />
+        </div>
+    );
 }

@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { SlidersHorizontalIcon } from 'lucide-react';
+import { ArrowUpDownIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -132,6 +132,7 @@ function SortSelect({ query }: { query: HubQuery }) {
             onValueChange={(value) => askHub({ ...query, sort: value === 'newest' || value === 'recent' ? value : '' })}
         >
             <SelectTrigger aria-label="Sort">
+                <ArrowUpDownIcon />
                 <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">

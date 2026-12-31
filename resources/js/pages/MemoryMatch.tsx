@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from 'react';
 
 import { EndMatchButton } from '@/components/end-match-button';
+import { HubLink } from '@/components/hub-link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,7 @@ export default function MemoryMatch({ game, match }: { game: Game; match: Match 
                 </EmptyHeader>
                 <EmptyContent>
                     <NewMatch label="Start" />
+                    <HubLink />
                 </EmptyContent>
             </Empty>
         );
@@ -85,7 +87,7 @@ export default function MemoryMatch({ game, match }: { game: Game; match: Match 
             )}
             <Board cards={match.board.cards} />
             <NewMatch label="New Match" />
-            {!match.finished && <EndMatchButton action="/memory-match" />}
+            {match.finished ? <HubLink /> : <EndMatchButton action="/memory-match" />}
         </div>
     );
 }

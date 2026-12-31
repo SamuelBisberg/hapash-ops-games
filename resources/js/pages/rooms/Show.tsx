@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useRef, useState } from 'react';
 
 import { EndMatchButton } from '@/components/end-match-button';
+import { HubLink } from '@/components/hub-link';
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { ListingSwitch } from '@/components/listing-switch';
@@ -137,7 +138,10 @@ export default function Show({ room }: { room: Room }) {
                 {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
                 {/* A Host who sits a Match out can still end it. */}
                 {me?.host && room.playing && <EndMatchButton action={`/rooms/${room.code}/matches`} />}
-                {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
+                <div className="flex flex-wrap justify-center gap-2">
+                    {!room.playing && <HubLink />}
+                    {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
+                </div>
             </RoomPlayers>
         </div>
     );
