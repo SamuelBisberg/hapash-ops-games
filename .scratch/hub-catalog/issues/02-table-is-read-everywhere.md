@@ -4,8 +4,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Every place that shows a Game's name or length reads the table
-- [ ] Game rules and what depends on them still come from code
-- [ ] Tests change a row and check a Room, Live Now and a result
+- [x] Every place that shows a Game's name or length reads the table
+- [x] Game rules and what depends on them still come from code
+- [x] Tests change a row and check a Room, Live Now and a result
+
+## Answer
+
+Built on `feature/hub-catalog` in 2f74087.

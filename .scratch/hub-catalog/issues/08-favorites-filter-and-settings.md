@@ -4,10 +4,14 @@
 
 **Blocked by:** 04, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] "Favorites only" is among the filters, counted as active and kept in the query string
-- [ ] It doesn't change the sort order, and isn't offered to Guests
-- [ ] Settings has a Favorites section listing them, each with a remove button, and a message when there are none
-- [ ] The section works on a phone
-- [ ] Tests cover the filter, a Guest asking for it by URL, and removing from Settings
+- [x] "Favorites only" is among the filters, counted as active and kept in the query string
+- [x] It doesn't change the sort order, and isn't offered to Guests
+- [x] Settings has a Favorites section listing them, each with a remove button, and a message when there are none
+- [x] The section works on a phone
+- [x] Tests cover the filter, a Guest asking for it by URL, and removing from Settings
+
+## Answer
+
+Built on `feature/hub-catalog` in 78749f4.

@@ -4,11 +4,15 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A `Select` offers Popular (default), Newest and Recently played
-- [ ] Starting a Match, Single-player or in a Room, updates the Game's times played and last played in the same transaction
-- [ ] Every sort puts playable Games first and has a stable tie-break
-- [ ] Never-played Games come last under Recently played, checked on PostgreSQL
-- [ ] The sort is kept in the query string; reset keeps it, and it doesn't hide Live Now
-- [ ] Tests cover each sort and both ways of starting a Match
+- [x] A `Select` offers Popular (default), Newest and Recently played
+- [x] Starting a Match, Single-player or in a Room, updates the Game's times played and last played in the same transaction
+- [x] Every sort puts playable Games first and has a stable tie-break
+- [x] Never-played Games come last under Recently played, checked on PostgreSQL
+- [x] The sort is kept in the query string; reset keeps it, and it doesn't hide Live Now
+- [x] Tests cover each sort and both ways of starting a Match
+
+## Answer
+
+Built on `feature/hub-catalog` in c22d437. The `ever_played` column was later moved into the games create migration.

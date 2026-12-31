@@ -1,6 +1,6 @@
 # The Hub catalog: search, filters, sorting and Favorites
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
