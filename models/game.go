@@ -18,11 +18,11 @@ type Game struct {
 	GameID      games.ID      `json:"id"`
 	Name        string        `json:"name" search:"text"`
 	Description string        `json:"description" search:"text"`
-	Section     games.Section `json:"section"`
-	MinPlayers  int           `json:"min_players"`
-	MaxPlayers  int           `json:"max_players"`
+	Section     games.Section `json:"section" search:"filterable"`
+	MinPlayers  int           `json:"min_players" search:"filterable"`
+	MaxPlayers  int           `json:"max_players" search:"filterable"`
 	// Minutes is how long a Match lasts, or 0 while that isn't known.
-	Minutes         int        `json:"minutes"`
+	Minutes         int        `json:"minutes" search:"filterable"`
 	RequiresSockets bool       `json:"requires_sockets" search:"filterable"`
 	Playable        bool       `json:"playable" search:"sortable"`
 	TimesPlayed     int        `json:"-"`

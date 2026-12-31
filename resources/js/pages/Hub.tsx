@@ -1,10 +1,11 @@
 import { GameCard } from '@/components/game-card';
+import { HubFilters } from '@/components/hub-filters';
 import { LiveNow } from '@/components/live-now';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { useLiveNowShown } from '@/hooks/use-live-now';
 import AppLayout from '@/layouts/app-layout';
-import { askHub } from '@/lib/hub-query';
+import { askHub, isNarrowed, unfiltered } from '@/lib/hub-query';
 import type { HubGame, HubQuery } from '@/types/games';
 import type { LiveMatch } from '@/types/live';
 
@@ -18,20 +19,21 @@ interface Props {
 
 export default function Hub({ games, query, favorites, live }: Props) {
     const showLive = useLiveNowShown();
-    const searching = query.q !== '';
+    const narrowed = isNarrowed(query);
 
     return (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-            {showLive && <LiveNow matches={live} hidden={searching} />}
-            {searching && games.length === 0 ? (
+            <HubFilters query={query} />
+            {showLive && <LiveNow matches={live} hidden={narrowed} />}
+            {narrowed && games.length === 0 ? (
                 <Empty className="border">
                     <EmptyHeader>
                         <EmptyTitle>No Games found</EmptyTitle>
-                        <EmptyDescription>No Game matches your search.</EmptyDescription>
+                        <EmptyDescription>No Game matches your search and filters.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button variant="outline" onClick={() => askHub({ ...query, q: '' })}>
-                            Reset search
+                        <Button variant="outline" onClick={() => askHub({ ...query, ...unfiltered })}>
+                            Reset
                         </Button>
                     </EmptyContent>
                 </Empty>

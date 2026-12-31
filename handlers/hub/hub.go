@@ -1,8 +1,6 @@
 package hub
 
 import (
-	"strings"
-
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -47,7 +45,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	query.Q = strings.TrimSpace(query.Q)
+	query = query.Normalized()
 
 	games, err := actions.HubGames(r, query)
 	if err != nil {

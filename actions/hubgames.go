@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/spatie/laravel-medialibrary-go"
 	"go.laravel.com/model"
@@ -11,7 +12,11 @@ import (
 
 	"app/models"
 	"app/services"
+	"app/support/games"
 )
+
+// mostPlayers is the highest number of Players the Hub filters by.
+const mostPlayers = 15
 
 // HubGame is a Game as its card on the Hub shows it.
 type HubGame struct {
@@ -24,6 +29,28 @@ type HubGame struct {
 type HubQuery struct {
 	// Q is what was typed in the search, matched against names and descriptions.
 	Q string `json:"q"`
+	// Type keeps only the Games of one section, or is empty for both.
+	Type games.Section `json:"type"`
+	// Players keeps only the Games that take that many, or is 0 for any number.
+	Players int `json:"players"`
+	// Length keeps only the Games that last up to that many minutes, or is 0 for any length.
+	Length int `json:"length"`
+}
+
+// Normalized trims the search and puts the default in place of any value a filter doesn't offer.
+func (q HubQuery) Normalized() HubQuery {
+	q.Q = strings.TrimSpace(q.Q)
+	if q.Type != games.SinglePlayer && q.Type != games.Multiplayer {
+		q.Type = ""
+	}
+	if q.Players < 1 || q.Players > mostPlayers {
+		q.Players = 0
+	}
+	if q.Length != 2 && q.Length != 5 {
+		q.Length = 0
+	}
+
+	return q
 }
 
 // HubGames lists the Games for the Hub that the query asks for, the playable ones first.
@@ -32,17 +59,27 @@ func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
 	if !services.From(ctx).Sockets {
 		query = query.WhereEq("requires_sockets", false)
 	}
-	games, err := query.Get(ctx)
+	if asked.Type != "" {
+		query = query.WhereEq("section", asked.Type)
+	}
+	if asked.Players > 0 {
+		query = query.WhereLe("min_players", asked.Players).WhereGe("max_players", asked.Players)
+	}
+	if asked.Length > 0 {
+		// 0 minutes is a length that isn't known.
+		query = query.WhereGt("minutes", 0).WhereLe("minutes", asked.Length)
+	}
+	found, err := query.Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing the Games: %w", err)
 	}
-	pictures, err := gamePictures(ctx, games)
+	pictures, err := gamePictures(ctx, found)
 	if err != nil {
 		return nil, err
 	}
 
 	listed := []HubGame{}
-	for _, game := range games {
+	for _, game := range found {
 		entry := HubGame{Game: game}
 		if url, ok := pictures[strconv.FormatInt(game.ID, 10)]; ok {
 			entry.PictureURL = &url

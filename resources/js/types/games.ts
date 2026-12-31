@@ -21,4 +21,10 @@ export interface HubGame extends Game {
 /** What a Player asks of the Hub's list, as its query string holds it. */
 export interface HubQuery {
     q: string;
+    /** Empty for both. */
+    type: '' | Game['section'];
+    /** 0 for any number. */
+    players: number;
+    /** The most minutes a Match may last, or 0 for any length. */
+    length: number;
 }

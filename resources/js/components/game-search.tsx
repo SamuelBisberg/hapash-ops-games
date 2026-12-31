@@ -16,6 +16,12 @@ export function GameSearch({ className }: { className?: string }) {
     const [listed, setListed] = useState(query.q);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const input = useRef<HTMLInputElement>(null);
+    // The pause outlives the render it began in, and the filters may change during it.
+    const latest = useRef(query);
+
+    useEffect(() => {
+        latest.current = query;
+    }, [query]);
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -30,7 +36,7 @@ export function GameSearch({ className }: { className?: string }) {
 
     const ask = (q: string) => {
         setAsked(q);
-        askHub({ ...query, q });
+        askHub({ ...latest.current, q });
     };
 
     const type = (q: string) => {
