@@ -29,9 +29,14 @@ func results(r *web.Request) ([]result, error) {
 		return nil, err
 	}
 
+	catalog, err := actions.AsNamed(r, services.From(r).Games)
+	if err != nil {
+		return nil, err
+	}
+
 	announced := []result{}
 	for _, match := range finished {
-		game, _ := services.From(r).Games.Find(match.GameID)
+		game, _ := catalog.Find(match.GameID)
 		announced = append(announced, announce(game, match))
 	}
 

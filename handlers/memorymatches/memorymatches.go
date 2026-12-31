@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"go.laravel.com/date"
+	"go.laravel.com/head"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
@@ -49,7 +50,13 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	return inertia.Render("MemoryMatch", inertia.Props{"match": shown})
+	game, err := actions.NamedGame(r, games.MemoryMatch)
+	if err != nil {
+		return web.Fail(err)
+	}
+	head.Merge(r, head.Head{Title: game.Name})
+
+	return inertia.Render("MemoryMatch", inertia.Props{"game": game, "match": shown})
 }
 
 func Store(r *web.Request) *web.Response {

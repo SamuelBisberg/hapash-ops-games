@@ -71,7 +71,11 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 			return err
 		}
 
-		game, ok := services.From(ctx).OfferedGames().Find(locked.GameID)
+		offered, err := AsNamed(ctx, services.From(ctx).OfferedGames())
+		if err != nil {
+			return err
+		}
+		game, ok := offered.Find(locked.GameID)
 		if !ok {
 			return NoRules
 		}

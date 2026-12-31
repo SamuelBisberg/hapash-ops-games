@@ -37,7 +37,7 @@ export function TicTacToeMatch({ code, match, onLeaveResult }: Props) {
 
     return (
         <div className="mx-auto flex w-full max-w-xs flex-col gap-4">
-            <h1 className="text-center font-heading text-lg font-semibold">Tic-Tac-Toe</h1>
+            <h1 className="text-center font-heading text-lg font-semibold">{match.game_name}</h1>
             <ul className="flex flex-col gap-2">
                 {players.map((player) => {
                     const { name, Icon } = marks[player.seat];
