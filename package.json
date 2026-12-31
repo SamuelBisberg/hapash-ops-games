@@ -31,6 +31,7 @@
         "laravel-echo": "^2.6.5",
         "lucide-react": "^1.97.0",
         "pusher-js": "^8.6.0",
+        "qrcode.react": "^4.2.0",
         "radix-ui": "^1.10.1",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
