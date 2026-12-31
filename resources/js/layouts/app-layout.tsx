@@ -5,7 +5,6 @@ import { type ReactNode, useState } from 'react';
 import { AccountControls } from '@/components/account-controls';
 import { GuestAvatar } from '@/components/guest-avatar';
 import { JoinGame } from '@/components/join-game';
-import { LiveNowSwitch } from '@/components/live-now-switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/wordmark';
@@ -25,7 +24,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 </Link>
                 <div className="ml-auto flex items-center gap-2">
                     {component === 'Hub' && <JoinGame />}
-                    {component === 'Hub' && <LiveNowSwitch />}
                     {user ? (
                         <AccountControls user={user} />
                     ) : (

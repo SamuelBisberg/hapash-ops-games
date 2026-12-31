@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
+import { DoorOpenIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -13,17 +14,25 @@ import {
 } from '@/components/ui/dialog';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const length = 5;
 
 export function JoinGame({ className }: { className?: string }) {
     return (
         <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="secondary" className={className}>
-                    Join game
-                </Button>
-            </DialogTrigger>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <DialogTrigger asChild>
+                            <Button variant="secondary" size="icon" className={className} aria-label="Join game">
+                                <DoorOpenIcon />
+                            </Button>
+                        </DialogTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Join game</TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Join game</DialogTitle>

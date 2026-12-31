@@ -3,6 +3,7 @@ import { SettingsIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { AvatarDialog } from '@/components/avatar-dialog';
+import { LiveNowDot } from '@/components/live-now-dot';
 import { SettingsDialog } from '@/components/settings/settings-dialog';
 import { Button } from '@/components/ui/button';
 import { UserMenu } from '@/components/user-menu';
@@ -34,6 +35,7 @@ export function AccountControls({ user }: { user: User }) {
     return (
         <div className="relative">
             <UserMenu user={user} onOpenSettings={() => setSettingsOpen(true)} />
+            <LiveNowDot />
             <SettingsDialog user={user} open={settingsOpen} onOpenChange={setSettingsOpen}>
                 <Button
                     variant="outline"
