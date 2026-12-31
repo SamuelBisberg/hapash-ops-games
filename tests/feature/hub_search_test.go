@@ -40,7 +40,7 @@ func TestSearchingFindsAGameByItsDescription(t *testing.T) {
 
 func TestSearchResultsListPlayableGamesFirst(t *testing.T) {
 	assertFound(t, seededGames(t), "a",
-		"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
+		"memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number", "chess")
 }
 
 func TestASearchThatMatchesNothingListsNoGames(t *testing.T) {
@@ -49,7 +49,7 @@ func TestASearchThatMatchesNothingListsNoGames(t *testing.T) {
 
 func TestABlankSearchListsEveryGame(t *testing.T) {
 	assertFound(t, seededGames(t), "   ",
-		"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
+		"memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number", "chess")
 }
 
 func TestWildcardsInASearchAreTakenLiterally(t *testing.T) {

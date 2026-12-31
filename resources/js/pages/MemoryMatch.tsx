@@ -1,4 +1,4 @@
-import { Form, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     AnchorIcon,
     BrainIcon,
@@ -11,15 +11,15 @@ import {
     PizzaIcon,
     RocketIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { EndMatchButton } from '@/components/end-match-button';
 import { HubLink } from '@/components/hub-link';
+import { clock, MatchTime, NewMatch } from '@/components/single-player-match';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import type { Game } from '@/types/games';
 
@@ -30,6 +30,7 @@ interface Card {
 }
 
 interface Match {
+    id: number;
     board: { cards: Card[]; moves: number };
     seconds: number;
     finished: boolean;
@@ -58,7 +59,7 @@ export default function MemoryMatch({ game, match }: { game: Game; match: Match 
                     <EmptyDescription>Find the 8 pairs in as few moves as you can.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                    <NewMatch label="Start" />
+                    <NewMatch action="/memory-match" label="Start" />
                     <HubLink />
                 </EmptyContent>
             </Empty>
@@ -72,7 +73,12 @@ export default function MemoryMatch({ game, match }: { game: Game; match: Match 
                 <div className="flex gap-2">
                     <Badge variant="secondary">Moves: {match.board.moves}</Badge>
                     <Badge variant="secondary">
-                        Time: <Time key={match.seconds} seconds={match.seconds} running={!match.finished} />
+                        Time:{' '}
+                        <MatchTime
+                            key={`${match.id}:${match.seconds}`}
+                            seconds={match.seconds}
+                            running={!match.finished}
+                        />
                     </Badge>
                 </div>
             </div>
@@ -86,7 +92,7 @@ export default function MemoryMatch({ game, match }: { game: Game; match: Match 
                 </Alert>
             )}
             <Board cards={match.board.cards} />
-            <NewMatch label="New Match" />
+            <NewMatch action="/memory-match" label="New Match" />
             {match.finished ? <HubLink /> : <EndMatchButton action="/memory-match" />}
         </div>
     );
@@ -138,39 +144,4 @@ function Board({ cards }: { cards: Card[] }) {
             )}
         </>
     );
-}
-
-function NewMatch({ label }: { label: string }) {
-    return (
-        <Form action="/memory-match" method="post" className="flex justify-center">
-            {({ processing }) => (
-                <Button type="submit" disabled={processing}>
-                    {processing && <Spinner data-icon="inline-start" />}
-                    {label}
-                </Button>
-            )}
-        </Form>
-    );
-}
-
-// Counts on from the seconds the server told, for as long as the Match is running.
-function Time({ seconds, running }: { seconds: number; running: boolean }) {
-    const [elapsed, setElapsed] = useState(seconds);
-
-    useEffect(() => {
-        if (!running) {
-            return;
-        }
-
-        const since = Date.now() - seconds * 1000;
-        const timer = setInterval(() => setElapsed(Math.floor((Date.now() - since) / 1000)), 500);
-
-        return () => clearInterval(timer);
-    }, [seconds, running]);
-
-    return clock(running ? elapsed : seconds);
-}
-
-function clock(seconds: number) {
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

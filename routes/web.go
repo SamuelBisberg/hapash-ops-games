@@ -11,12 +11,12 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/avatars"
+	"app/handlers/codebreakerguesses"
 	"app/handlers/favorites"
 	"app/handlers/hub"
 	"app/handlers/joinrequests"
 	"app/handlers/livejoinrequests"
 	"app/handlers/memoryflips"
-	"app/handlers/memorymatches"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
 	"app/handlers/passwords"
@@ -32,8 +32,10 @@ import (
 	"app/handlers/rooms"
 	"app/handlers/roomsettings"
 	"app/handlers/sessions"
+	"app/handlers/singleplayermatches"
 	"app/handlers/socialregistrations"
 	"app/handlers/socialsessions"
+	"app/support/games"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -58,11 +60,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/rooms/{code}/listing", roomlisting.Store).Name("rooms.listing.store")
 	route.Delete("/rooms/{code}/listing", roomlisting.Destroy).Name("rooms.listing.destroy")
 
-	route.Get("/memory-match", memorymatches.Show).Name("memory-match")
-	route.Post("/memory-match", memorymatches.Store)
-	route.Delete("/memory-match", memorymatches.Destroy)
+	memoryMatch := singleplayermatches.Matches{Game: games.MemoryMatch, Page: "MemoryMatch"}
+	route.Get("/memory-match", memoryMatch.Show).Name("memory-match")
+	route.Post("/memory-match", memoryMatch.Store)
+	route.Delete("/memory-match", memoryMatch.Destroy)
 	route.Put("/avatar", avatars.Update).Name("avatar.update")
 	route.Post("/memory-match/flips", memoryflips.Store)
+
+	codeBreaker := singleplayermatches.Matches{Game: games.CodeBreaker, Page: "CodeBreaker"}
+	route.Get("/code-breaker", codeBreaker.Show).Name("code-breaker")
+	route.Post("/code-breaker", codeBreaker.Store)
+	route.Delete("/code-breaker", codeBreaker.Destroy)
+	route.Post("/code-breaker/guesses", codebreakerguesses.Store)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/register", registrations.Create).Name("register").WithHead(head.Head{Title: "Sign up"})

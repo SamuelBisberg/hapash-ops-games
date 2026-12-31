@@ -24,7 +24,7 @@ func TestTheHubListsTheMostPlayedGamesFirst(t *testing.T) {
 	playTicTacToe(t, client)
 
 	assertListed(t, client, "",
-		"tic-tac-toe", "memory-match", "lowest-unique-number", "code-breaker", "chess")
+		"tic-tac-toe", "memory-match", "code-breaker", "lowest-unique-number", "chess")
 }
 
 func playMemoryMatch(client *laraveltest.Client) {
@@ -39,7 +39,7 @@ func TestASinglePlayerMatchCountsTowardsPopular(t *testing.T) {
 	playMemoryMatch(client)
 
 	assertListed(t, client, "",
-		"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
+		"memory-match", "tic-tac-toe", "code-breaker", "lowest-unique-number", "chess")
 }
 
 func TestRecentlyPlayedListsTheLatestMatchFirstAndNeverPlayedGamesLast(t *testing.T) {
@@ -51,7 +51,7 @@ func TestRecentlyPlayedListsTheLatestMatchFirstAndNeverPlayedGamesLast(t *testin
 	playTicTacToe(t, client.NewBrowser())
 
 	assertListed(t, client, "sort=recent",
-		"tic-tac-toe", "memory-match", "lowest-unique-number", "code-breaker", "chess")
+		"tic-tac-toe", "memory-match", "code-breaker", "lowest-unique-number", "chess")
 }
 
 // changeGame sets columns of a Game's row, as time or a later release would.
@@ -71,7 +71,7 @@ func TestNewestListsTheGamesAddedLastFirst(t *testing.T) {
 	}
 
 	assertListed(t, client, "sort=newest",
-		"lowest-unique-number", "memory-match", "tic-tac-toe", "code-breaker", "chess")
+		"code-breaker", "lowest-unique-number", "memory-match", "tic-tac-toe", "chess")
 }
 
 func TestEverySortListsPlayableGamesFirst(t *testing.T) {
