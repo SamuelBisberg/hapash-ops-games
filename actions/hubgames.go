@@ -7,6 +7,7 @@ import (
 
 	"github.com/spatie/laravel-medialibrary-go"
 	"go.laravel.com/model"
+	"go.laravel.com/search"
 
 	"app/models"
 	"app/services"
@@ -19,9 +20,15 @@ type HubGame struct {
 	PictureURL *string `json:"picture_url"`
 }
 
-// HubGames lists the Games for the Hub, the playable ones first.
-func HubGames(ctx context.Context) ([]HubGame, error) {
-	query := model.Query[models.Game]().OrderByDesc("playable").OrderBy("id")
+// HubQuery is what a Player asks of the Hub's list, as its query string holds it.
+type HubQuery struct {
+	// Q is what was typed in the search, matched against names and descriptions.
+	Q string `json:"q"`
+}
+
+// HubGames lists the Games for the Hub that the query asks for, the playable ones first.
+func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
+	query := search.Query[models.Game](asked.Q).OrderByDesc("playable").OrderBy("id")
 	if !services.From(ctx).Sockets {
 		query = query.WhereEq("requires_sockets", false)
 	}

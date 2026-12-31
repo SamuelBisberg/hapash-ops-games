@@ -1,6 +1,8 @@
 package hub
 
 import (
+	"strings"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -41,13 +43,20 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	games, err := actions.HubGames(r)
+	query, err := r.Query[actions.HubQuery]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	query.Q = strings.TrimSpace(query.Q)
+
+	games, err := actions.HubGames(r, query)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Hub", inertia.Props{
 		"games":    games,
+		"query":    query,
 		"nickname": player.Nickname,
 		"live":     live,
 		"results":  finished,

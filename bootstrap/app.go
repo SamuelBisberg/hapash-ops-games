@@ -58,8 +58,9 @@ func Options() laravel.Options {
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 
-		Services: laravel.BuildServices(services.New),
-		Packages: []laravel.Package{medialibrary.New()},
+		Services:   laravel.BuildServices(services.New),
+		Packages:   []laravel.Package{medialibrary.New()},
+		Searchable: []any{models.Game{}},
 	}
 }
 

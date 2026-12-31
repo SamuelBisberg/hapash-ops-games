@@ -3,6 +3,7 @@ import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { AccountControls } from '@/components/account-controls';
+import { GameSearch } from '@/components/game-search';
 import { GuestAvatar } from '@/components/guest-avatar';
 import { JoinGame } from '@/components/join-game';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -22,6 +23,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <Link href="/">
                     <Wordmark />
                 </Link>
+                {component === 'Hub' && (
+                    // On a phone it takes a row of its own, under the rest.
+                    <GameSearch className="order-last sm:order-none sm:ml-auto sm:max-w-xs sm:flex-1" />
+                )}
                 <div className="ml-auto flex items-center gap-2">
                     {component === 'Hub' && <JoinGame />}
                     {user ? (

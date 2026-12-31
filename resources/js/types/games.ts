@@ -17,3 +17,8 @@ export interface HubGame extends Game {
     /** Null for a Game with no picture. */
     picture_url: string | null;
 }
+
+/** What a Player asks of the Hub's list, as its query string holds it. */
+export interface HubQuery {
+    q: string;
+}
