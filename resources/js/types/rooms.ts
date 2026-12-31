@@ -23,6 +23,8 @@ export interface RoomMatch<Board> {
 export interface RoomPlayer {
     id: number;
     nickname: string;
+    /** The slug of their Avatar. */
+    avatar: string | null;
     host: boolean;
     you: boolean;
     ready: boolean;

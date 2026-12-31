@@ -13,6 +13,7 @@ import (
 	"app/actions"
 	"app/models"
 	"app/rules"
+	"app/support/guest"
 	"app/support/signin"
 )
 
@@ -60,6 +61,7 @@ func Store(r *web.Request) *web.Response {
 		EmailVerifiedAt: &now,
 		Provider:        &profile.Provider,
 		ProviderID:      &profile.ID,
+		Avatar:          guest.Avatar(r),
 	}
 	if err := model.Create(r, &user); err != nil {
 		return web.Fail(rules.UserWriteError(err, nil))
@@ -68,6 +70,8 @@ func Store(r *web.Request) *web.Response {
 	if err := actions.LogInFromProvider(r, &user); err != nil {
 		return web.Fail(err)
 	}
+
+	inertia.Flash(r, "choose_avatar", true)
 
 	return auth.RedirectIntendedRoute("home")
 }

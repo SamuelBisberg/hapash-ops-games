@@ -1,7 +1,8 @@
-import { LockIcon, PaletteIcon, UserIcon } from 'lucide-react';
+import { LockIcon, PaletteIcon, SmileIcon, UserIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AppearanceSection } from '@/components/settings/appearance-section';
+import { AvatarSection } from '@/components/settings/avatar-section';
 import { ProfileSection } from '@/components/settings/profile-section';
 import { SecuritySection } from '@/components/settings/security-section';
 import {
@@ -22,12 +23,14 @@ import {
     SidebarMenuItem,
     SidebarProvider,
 } from '@/components/ui/sidebar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { User } from '@/types/inertia';
 
 /** Each section is a component of its own, listed here in the order it is shown. */
 const sections = [
     { name: 'Profile', icon: UserIcon, Section: ProfileSection },
+    { name: 'Avatar', icon: SmileIcon, Section: AvatarSection },
     { name: 'Security', icon: LockIcon, Section: SecuritySection },
     { name: 'Appearance', icon: PaletteIcon, Section: AppearanceSection },
 ];
@@ -46,7 +49,16 @@ export function SettingsDialog({ user, open, onOpenChange, children }: SettingsD
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogTrigger asChild>{children}</DialogTrigger>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <DialogTrigger asChild>{children}</DialogTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                        <Shortcut />
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             <DialogContent className="overflow-hidden p-0 md:max-h-[500px] md:max-w-[700px] lg:max-w-[800px]">
                 <DialogTitle className="sr-only">Settings</DialogTitle>
                 <DialogDescription className="sr-only">Manage your Account.</DialogDescription>
@@ -109,4 +121,9 @@ export function SettingsDialog({ user, open, onOpenChange, children }: SettingsD
             </DialogContent>
         </Dialog>
     );
+}
+
+// Only a tooltip shows this, so it is never rendered on the server, which has no navigator.
+function Shortcut() {
+    return `Settings ${/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘,' : 'Ctrl+,'}`;
 }

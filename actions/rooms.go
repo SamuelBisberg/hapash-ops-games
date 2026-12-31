@@ -48,15 +48,16 @@ var wrongCodes = rate.PerMinute(20)
 type Player struct {
 	models.Identity
 	// Nickname is empty for a Guest who hasn't given one yet.
-	Nickname string `json:"nickname"`
+	Nickname string  `json:"nickname"`
+	Avatar   *string `json:"avatar"`
 }
 
 func CurrentPlayer(r *web.Request) Player {
 	if user := models.CurrentUser(r); user != nil {
-		return Player{Identity: models.Identity{UserID: &user.ID}, Nickname: user.Name}
+		return Player{Identity: models.Identity{UserID: &user.ID}, Nickname: user.Name, Avatar: user.Avatar}
 	}
 
-	return Player{Identity: models.Identity{GuestKey: new(guest.Key(r))}, Nickname: guest.Nickname(r)}
+	return Player{Identity: models.Identity{GuestKey: new(guest.Key(r))}, Nickname: guest.Nickname(r), Avatar: guest.Avatar(r)}
 }
 
 func OpenRoom(ctx context.Context, game games.Game, host Player) (models.Room, error) {
@@ -287,7 +288,7 @@ func (p Player) matchPlayer() models.MatchPlayer {
 }
 
 func playerOf(place models.RoomPlayer) Player {
-	return Player{Identity: place.Identity(), Nickname: place.Nickname}
+	return Player{Identity: place.Identity(), Nickname: place.Nickname, Avatar: place.Avatar}
 }
 
 func (p Player) in(seated []models.RoomPlayer) (models.RoomPlayer, bool) {
@@ -320,6 +321,7 @@ func lockRoom(ctx context.Context, id int64) (models.Room, error) {
 func takeSeat(ctx context.Context, room models.Room, player Player, status models.RoomPlayerStatus) error {
 	returned, err := placeOf(room, player).Update(ctx, db.Values{
 		"nickname":     player.Nickname,
+		"avatar":       player.Avatar,
 		"status":       status,
 		"ready":        false,
 		"picked":       false,
@@ -341,6 +343,7 @@ func seat(ctx context.Context, room models.Room, player Player, status models.Ro
 		UserID:     player.UserID,
 		GuestKey:   player.GuestKey,
 		Nickname:   player.Nickname,
+		Avatar:     player.Avatar,
 		Status:     status,
 		JoinedAt:   date.Now(ctx),
 		LastSeenAt: date.Now(ctx),

@@ -1,6 +1,8 @@
+import { usePage } from '@inertiajs/react';
 import { SettingsIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { AvatarDialog } from '@/components/avatar-dialog';
 import { SettingsDialog } from '@/components/settings/settings-dialog';
 import { Button } from '@/components/ui/button';
 import { UserMenu } from '@/components/user-menu';
@@ -9,6 +11,9 @@ import type { User } from '@/types/inertia';
 /** The top bar of a logged-in Player. Guests get none of it, the settings shortcut included. */
 export function AccountControls({ user }: { user: User }) {
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // A new Account is shown the pictures once.
+    const { flash } = usePage();
+    const [choosing, setChoosing] = useState(flash.choose_avatar === true);
 
     useEffect(() => {
         const openOnShortcut = (event: KeyboardEvent) => {
@@ -27,13 +32,20 @@ export function AccountControls({ user }: { user: User }) {
     }, []);
 
     return (
-        <>
+        <div className="relative">
+            <UserMenu user={user} onOpenSettings={() => setSettingsOpen(true)} />
             <SettingsDialog user={user} open={settingsOpen} onOpenChange={setSettingsOpen}>
-                <Button variant="ghost" size="icon" aria-label="Settings" aria-keyshortcuts="Control+, Meta+,">
+                <Button
+                    variant="outline"
+                    size="icon-xs"
+                    className="absolute -right-1 -bottom-1 size-5 rounded-full bg-background dark:bg-background [&_svg]:size-3"
+                    aria-label="Settings"
+                    aria-keyshortcuts="Control+, Meta+,"
+                >
                     <SettingsIcon />
                 </Button>
             </SettingsDialog>
-            <UserMenu user={user} onOpenSettings={() => setSettingsOpen(true)} />
-        </>
+            <AvatarDialog open={choosing} onOpenChange={setChoosing} />
+        </div>
     );
 }

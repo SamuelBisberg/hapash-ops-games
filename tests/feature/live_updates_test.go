@@ -375,7 +375,7 @@ func TestTheBrowserIsToldWhereToConnectWhileSocketsAreOn(t *testing.T) {
 
 func TestTheBrowserIsToldNothingToConnectToWhileSocketsAreOff(t *testing.T) {
 	// Credentials alone don't switch them on.
-	client := tests.New(t, socketsSwitchedOn(), laraveltest.Env(map[string]string{"SOCKETS_ENABLED": "false"}))
+	client := tests.New(t, socketsSwitchedOn(), laraveltest.Env(map[string]string{"LIVE_UPDATES": "polling"}))
 
 	client.Get("/").AssertProp("sockets", nil).AssertDontSee("app-key")
 }

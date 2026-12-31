@@ -77,3 +77,11 @@ func Store(r *web.Request) *web.Response {
 
 	return web.RedirectRoute("memory-match")
 }
+
+func Destroy(r *web.Request) *web.Response {
+	if err := actions.EndSinglePlayerMatch(r, games.MemoryMatch, actions.CurrentPlayer(r)); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.RedirectRoute("memory-match")
+}

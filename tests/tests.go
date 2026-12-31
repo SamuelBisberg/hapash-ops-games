@@ -27,10 +27,13 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"WORKFLOW_STORE":       "memory",
 
 			// Sockets start off, whatever the developer's .env says...
-			"SOCKETS_ENABLED":   "false",
-			"REVERB_APP_ID":     "",
-			"REVERB_APP_KEY":    "",
-			"REVERB_APP_SECRET": "",
+			"LIVE_UPDATES":       "polling",
+			"REVERB_APP_ID":      "",
+			"REVERB_APP_KEY":     "",
+			"REVERB_APP_SECRET":  "",
+			"SOCKUDO_APP_ID":     "",
+			"SOCKUDO_APP_KEY":    "",
+			"SOCKUDO_APP_SECRET": "",
 
 			// Every social provider starts off, whatever the developer's .env says...
 			"SOCIAL_GOOGLE_ENABLED":      "false",

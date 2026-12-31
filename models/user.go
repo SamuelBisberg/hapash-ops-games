@@ -26,8 +26,10 @@ type User struct {
 	RememberToken *string          `json:"-"`
 	Provider      *social.Provider `json:"-"`
 	ProviderID    *string          `json:"-"`
-	CreatedAt     time.Time        `json:"created_at"`
-	UpdatedAt     time.Time        `json:"updated_at"`
+	// Avatar is the slug of the Account's Avatar.
+	Avatar    *string   `json:"avatar"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 var _ auth.Authenticatable = User{}

@@ -1,6 +1,7 @@
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import { EndMatchButton } from '@/components/end-match-button';
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { ListingSwitch } from '@/components/listing-switch';
@@ -75,6 +76,7 @@ export default function Show({ room }: { room: Room }) {
                 ) : (
                     <Newcomers players={room.players} />
                 )}
+                {me?.host && !match.finished && <EndMatchButton action={`/rooms/${room.code}/matches`} />}
                 {me && !match.finished && (
                     <div className="flex flex-col items-center gap-1">
                         <LeaveRoomButton code={room.code} playerId={me.id} />
@@ -122,6 +124,8 @@ export default function Show({ room }: { room: Room }) {
                 <PlayerPicker code={room.code} game={room.game} players={room.players} />
             )}
             {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
+            {/* A Host who sits a Match out can still end it. */}
+            {me?.host && room.playing && <EndMatchButton action={`/rooms/${room.code}/matches`} />}
             {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
         </div>
     );
