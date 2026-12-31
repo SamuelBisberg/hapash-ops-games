@@ -62,12 +62,20 @@ func announce(game games.Game, match models.Match) result {
 
 func announceSinglePlayer(game games.Game, match models.Match) result {
 	seated := match.Players[0]
-	said := result{ID: match.ID, Players: []string{nickname(seated)}, Did: "finished " + game.Name}
+	said := result{ID: match.ID, Players: []string{nickname(seated)}}
+	if game.LossVerb != "" && seated.Outcome != nil && *seated.Outcome == games.Lost {
+		said.Did = game.LossVerb + " " + game.Name
+
+		return said
+	}
+
+	said.Did = game.WinVerb + " " + game.Name
 	if game.ScoreUnit != "" && seated.Score != nil {
-		said.Did += fmt.Sprintf(" in %d %s", *seated.Score, game.ScoreUnit)
-		if *seated.Score != 1 {
-			said.Did += "s"
+		unit := game.ScorePlural
+		if *seated.Score == 1 {
+			unit = game.ScoreUnit
 		}
+		said.Did += fmt.Sprintf(" in %d %s", *seated.Score, unit)
 	}
 
 	return said

@@ -35,9 +35,9 @@ func listed(id, name, section string, min, max, minutes int, playable bool) map[
 
 var theFiveGames = []map[string]any{
 	listed("memory-match", "Memory Match", "single-player", 1, 1, 2, true),
+	listed("code-breaker", "Code Breaker", "single-player", 1, 1, 5, true),
 	listed("tic-tac-toe", "Tic-Tac-Toe", "multiplayer", 2, 2, 1, true),
 	listed("lowest-unique-number", "Lowest Unique Number", "multiplayer", 3, 15, 3, true),
-	listed("code-breaker", "Code Breaker", "single-player", 1, 1, 0, false),
 	listed("chess", "Chess", "multiplayer", 2, 2, 0, false),
 }
 
@@ -138,4 +138,14 @@ func TestSeedingAgainKeepsWhatTheTableOwnsAndRestoresWhatCodeOwns(t *testing.T) 
 	client.AssertDatabaseHas("games", db.Values{"game_id": "made-up-soon", "name": "Made Up Soon", "max_players": 6})
 	client.AssertDatabaseCount("games", 6)
 	client.AssertDatabaseCount("media", 5)
+}
+
+func TestSeedingGivesALengthToAGameThatHadNone(t *testing.T) {
+	client := seededGames(t)
+	// As Code Breaker was seeded while it was only announced.
+	changeGame(t, client, "code-breaker", db.Values{"minutes": 0, "playable": false})
+
+	client.Seed("games")
+
+	client.AssertDatabaseHas("games", db.Values{"game_id": "code-breaker", "minutes": 5, "playable": true})
 }

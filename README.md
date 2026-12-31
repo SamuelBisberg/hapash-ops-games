@@ -12,7 +12,7 @@ The originals are in `support/avatars/pictures`, built into the binary, and `CRE
 
 ## Games
 
-The Hub's cards are rows of the `games` table. A seeder adds the Games that are in code, each with its picture from `support/games/pictures`, and on a later run overwrites only what code owns (type, numbers of Players, whether sockets are needed and whether it is playable), so edited names, descriptions, lengths and pictures stay. Run it once after migrating, and again on each release (with `--force` in production):
+The Hub's cards are rows of the `games` table. A seeder adds the Games that are in code, each with its picture from `support/games/pictures`, and on a later run overwrites only what code owns (type, numbers of Players, whether sockets are needed and whether it is playable), so edited names, descriptions, lengths and pictures stay. It also fills in the length of a Game that had none. Run it once after migrating, and again on each release (with `--force` in production):
 
 ```shell
 laravel db:seed games

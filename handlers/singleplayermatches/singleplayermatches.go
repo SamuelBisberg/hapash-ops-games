@@ -1,5 +1,5 @@
-// Package memorymatches is a Player's Memory Match.
-package memorymatches
+// Package singleplayermatches is a Player's Match of a Single-player Game.
+package singleplayermatches
 
 import (
 	"net/http"
@@ -19,14 +19,23 @@ import (
 
 // CurrentMatch is the Match as the page shows it.
 type CurrentMatch struct {
-	Board any `json:"board"`
+	// ID tells a screen that this is another Match, so that it starts afresh.
+	ID    int64 `json:"id"`
+	Board any   `json:"board"`
 	// Seconds is how long the Match has taken so far.
 	Seconds  int  `json:"seconds"`
 	Finished bool `json:"finished"`
 }
 
-func Show(r *web.Request) *web.Response {
-	match, err := actions.CurrentSinglePlayerMatch(r, games.MemoryMatch, actions.CurrentPlayer(r))
+// Matches serves one Game, whose ID also names the route of its page.
+type Matches struct {
+	Game games.ID
+	// Page is the Inertia page that plays the Game.
+	Page string
+}
+
+func (m Matches) Show(r *web.Request) *web.Response {
+	match, err := actions.CurrentSinglePlayerMatch(r, m.Game, actions.CurrentPlayer(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -44,23 +53,24 @@ func Show(r *web.Request) *web.Response {
 		}
 
 		shown = &CurrentMatch{
+			ID:       match.ID,
 			Board:    view,
 			Seconds:  int(until.Sub(match.StartedAt).Seconds()),
 			Finished: match.Status == models.MatchFinished,
 		}
 	}
 
-	game, err := actions.NamedGame(r, games.MemoryMatch)
+	game, err := actions.NamedGame(r, m.Game)
 	if err != nil {
 		return web.Fail(err)
 	}
 	head.Merge(r, head.Head{Title: game.Name})
 
-	return inertia.Render("MemoryMatch", inertia.Props{"game": game, "match": shown})
+	return inertia.Render(m.Page, inertia.Props{"game": game, "match": shown})
 }
 
-func Store(r *web.Request) *web.Response {
-	game, ok := services.From(r).OfferedGames().Find(games.MemoryMatch)
+func (m Matches) Store(r *web.Request) *web.Response {
+	game, ok := services.From(r).OfferedGames().Find(m.Game)
 	if !ok || !game.Playable {
 		return web.Abort(http.StatusNotFound)
 	}
@@ -82,13 +92,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.RedirectRoute("memory-match")
+	return web.RedirectRoute(string(m.Game))
 }
 
-func Destroy(r *web.Request) *web.Response {
-	if err := actions.EndSinglePlayerMatch(r, games.MemoryMatch, actions.CurrentPlayer(r)); err != nil {
+func (m Matches) Destroy(r *web.Request) *web.Response {
+	if err := actions.EndSinglePlayerMatch(r, m.Game, actions.CurrentPlayer(r)); err != nil {
 		return web.Fail(err)
 	}
 
-	return web.RedirectRoute("memory-match")
+	return web.RedirectRoute(string(m.Game))
 }

@@ -41,7 +41,7 @@ func TestTheHubListsTwelveGamesAPage(t *testing.T) {
 	client := announceMany(t, seededGames(t), 20)
 
 	assertListed(t, client, "", append([]string{
-		"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess",
+		"memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number", "chess",
 	}, madeUp(1, 7)...)...)
 	assertListed(t, client, "page=2", madeUp(8, 19)...)
 	assertListed(t, client, "page=3", madeUp(20, 20)...)

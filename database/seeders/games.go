@@ -15,7 +15,8 @@ import (
 
 // games can run again, as on each release: it adds the Games that are new in code, and
 // overwrites only what code owns. Names, descriptions, lengths and pictures are the
-// table's once seeded, and rows that aren't in code are left alone.
+// table's once seeded, except a length it doesn't have yet, and rows that aren't in code
+// are left alone.
 func games(ctx context.Context) error {
 	for _, game := range catalog.All {
 		existing, err := model.Query[models.Game]().WhereEq("game_id", game.ID).First(ctx)
@@ -34,13 +35,18 @@ func games(ctx context.Context) error {
 			}
 			err = model.Create(ctx, &existing)
 		case err == nil:
-			err = model.Update(ctx, &existing, db.Values{
+			owned := db.Values{
 				"section":          game.Section,
 				"min_players":      game.MinPlayers,
 				"max_players":      game.MaxPlayers,
 				"requires_sockets": game.RequiresSockets,
 				"playable":         game.Playable,
-			})
+			}
+			// A length of 0 is one that wasn't known yet, so there is no edit to keep.
+			if existing.Minutes == 0 {
+				owned["minutes"] = game.Minutes
+			}
+			err = model.Update(ctx, &existing, owned)
 		}
 		if err != nil {
 			return err

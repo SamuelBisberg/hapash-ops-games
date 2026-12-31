@@ -41,8 +41,14 @@ type Game struct {
 	// DefaultPenalty is what a new Room charges for running out of time.
 	DefaultPenalty Penalty `json:"-"`
 	// ScoreUnit is what a Single-player Match's score counts, for its result's
-	// announcement. It takes an "s" for more than one, and is empty to leave the score out.
-	ScoreUnit string `json:"-"`
+	// announcement, and ScorePlural its name for more than one. Both are empty to leave
+	// the score out.
+	ScoreUnit   string `json:"-"`
+	ScorePlural string `json:"-"`
+	// WinVerb and LossVerb say what a Single-player Match's Player did to the Game.
+	// LossVerb is empty for a Game that announces a loss as it does a win.
+	WinVerb  string `json:"-"`
+	LossVerb string `json:"-"`
 	// Rules is nil for a Game whose rules aren't written yet.
 	Rules Rules `json:"-"`
 }
@@ -52,8 +58,8 @@ type Catalog []Game
 
 // All is every Game there is.
 var All = Catalog{
-	{ID: MemoryMatch, Name: "Memory Match", Description: "Turn over cards and find every pair in as few moves as you can.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true, ScoreUnit: "move", Rules: MemoryMatchRules{}},
-	{ID: CodeBreaker, Name: "Code Breaker", Description: "Crack the hidden colour code from the clues each guess leaves.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1},
+	{ID: MemoryMatch, Name: "Memory Match", Description: "Turn over cards and find every pair in as few moves as you can.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true, ScoreUnit: "move", ScorePlural: "moves", WinVerb: "finished", Rules: MemoryMatchRules{}},
+	{ID: CodeBreaker, Name: "Code Breaker", Description: "Crack the hidden colour code from the clues each guess leaves.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 5, Playable: true, ScoreUnit: "guess", ScorePlural: "guesses", WinVerb: "cracked", LossVerb: "didn't crack", Rules: CodeBreakerRules{}},
 	{ID: TicTacToe, Name: "Tic-Tac-Toe", Description: "Take turns marking the grid and line up three before your rival.", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true, DefaultPenalty: LosePenalty, Rules: TicTacToeRules{}},
 	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Description: "Pick a number in secret. The lowest one nobody else picked wins.", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true, DefaultPenalty: NoPenalty, Rules: LowestUniqueNumberRules{}},
 	{ID: Chess, Name: "Chess", Description: "The classic duel: outthink your opponent and checkmate the king.", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2},

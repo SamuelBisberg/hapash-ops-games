@@ -44,7 +44,7 @@ func TestFilteringByLengthLeavesOutGamesOfUnknownLength(t *testing.T) {
 	client := seededGames(t)
 
 	assertListed(t, client, "length=2", "memory-match", "tic-tac-toe")
-	assertListed(t, client, "length=5", "memory-match", "tic-tac-toe", "lowest-unique-number")
+	assertListed(t, client, "length=5", "memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number")
 }
 
 func TestFiltersCombineWithEachOtherAndWithTheSearch(t *testing.T) {
@@ -57,7 +57,7 @@ func TestFiltersCombineWithEachOtherAndWithTheSearch(t *testing.T) {
 
 func TestUnknownFilterValuesFallBackToTheDefaults(t *testing.T) {
 	client := seededGames(t)
-	everything := []string{"memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess"}
+	everything := []string{"memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number", "chess"}
 
 	for _, unknown := range []string{
 		"type=puzzle&players_from=16&players_to=15&length=3",
@@ -103,7 +103,7 @@ func TestFavoritesCombineWithTheOtherFilters(t *testing.T) {
 func TestAGuestAskingForFavoritesIsListedEveryGame(t *testing.T) {
 	client := seededGames(t)
 
-	assertListed(t, client, "favorites=true", "memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
+	assertListed(t, client, "favorites=true", "memory-match", "code-breaker", "tic-tac-toe", "lowest-unique-number", "chess")
 	client.Get("/?favorites=true").AssertProp("query", map[string]any{
 		"q": "", "type": "", "players_from": 0, "players_to": 0, "length": 0, "favorites": false, "sort": "",
 	})

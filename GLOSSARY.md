@@ -74,3 +74,14 @@ One Player's chance to choose while the others wait.
 
 **Round**:
 One step of a Match in which every Player chooses at once.
+
+**Code**:
+The row of coloured pegs hidden in a Code Breaker Match, which the Player has to find.
+_Avoid_: Secret, combination
+
+**Guess**:
+One row of pegs a Player tries against the Code.
+
+**Clue**:
+What a Guess reveals: how many pegs are the right colour in the right place, and how many more are the right colour in the wrong place.
+_Avoid_: Feedback, hint
