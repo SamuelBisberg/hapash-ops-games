@@ -99,10 +99,10 @@ See ADR 0003.
 | Part | Component |
 | --- | --- |
 | Search | `InputGroup` with a search icon and a clear button |
-| Filters, desktop | `Collapsible` (add), closed by default |
+| Filters, desktop | `Accordion` (add), closed by default, with Reset on the header row |
 | Filters, phone | `Drawer` (add), closed by default |
 | Sort | `Select` (add) |
-| Filter choices | `ToggleGroup` |
+| Filter choices | `ToggleGroup`; `Slider` for the number of Players, from 0 (any) to 15 |
 | Favorite | `Toggle` with a heart icon |
 | Card | `Card` and `Badge` with lucide icons |
 | Nothing found, loading | `Empty`, `Spinner` |

@@ -1,9 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import { SlidersHorizontalIcon } from 'lucide-react';
+import { useState } from 'react';
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
     Drawer,
     DrawerClose,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/drawer';
 import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { activeFilters, askHub, isNarrowed, unfiltered } from '@/lib/hub-query';
@@ -25,11 +27,6 @@ const types = [
     { value: 'any', label: 'Any' },
     { value: 'single-player', label: 'Single-player' },
     { value: 'multiplayer', label: 'Multiplayer' },
-];
-
-const playerCounts = [
-    { value: '0', label: 'Any' },
-    ...Array.from({ length: 15 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
 ];
 
 const lengths = [
@@ -55,9 +52,8 @@ export function HubFilters({ query }: { query: HubQuery }) {
     const phone = useIsMobile();
     const active = activeFilters(query);
 
-    const button = (
-        <Button variant="outline">
-            <SlidersHorizontalIcon data-icon="inline-start" />
+    const label = (
+        <>
             Filters
             {active > 0 && (
                 <Badge>
@@ -65,11 +61,11 @@ export function HubFilters({ query }: { query: HubQuery }) {
                     <span className="sr-only"> active</span>
                 </Badge>
             )}
-        </Button>
+        </>
     );
 
-    const reset = isNarrowed(query) && (
-        <Button variant="ghost" onClick={() => askHub({ ...query, ...unfiltered })}>
+    const reset = (
+        <Button variant="ghost" disabled={!isNarrowed(query)} onClick={() => askHub({ ...query, ...unfiltered })}>
             Reset
         </Button>
     );
@@ -78,7 +74,12 @@ export function HubFilters({ query }: { query: HubQuery }) {
         return (
             <Drawer>
                 <div className="flex flex-wrap items-center gap-2">
-                    <DrawerTrigger asChild>{button}</DrawerTrigger>
+                    <DrawerTrigger asChild>
+                        <Button variant="outline">
+                            <SlidersHorizontalIcon data-icon="inline-start" />
+                            {label}
+                        </Button>
+                    </DrawerTrigger>
                     <SortSelect query={query} />
                     {reset}
                 </div>
@@ -102,16 +103,26 @@ export function HubFilters({ query }: { query: HubQuery }) {
     }
 
     return (
-        <Collapsible className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <CollapsibleTrigger asChild>{button}</CollapsibleTrigger>
-                <SortSelect query={query} />
-                {reset}
-            </div>
-            <CollapsibleContent>
-                <Choices query={query} />
-            </CollapsibleContent>
-        </Collapsible>
+        <Accordion type="single" collapsible>
+            <AccordionItem value="filters">
+                <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                        <AccordionTrigger>
+                            <span className="flex items-center gap-2">
+                                <SlidersHorizontalIcon className="size-4" />
+                                {label}
+                            </span>
+                        </AccordionTrigger>
+                    </div>
+                    <SortSelect query={query} />
+                    {reset}
+                </div>
+                {/* h-auto: the measured height goes stale when the choices rewrap on a resize. */}
+                <AccordionContent className="h-auto px-1 pt-2">
+                    <Choices query={query} />
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
     );
 }
 
@@ -153,12 +164,7 @@ function Choices({ query }: { query: HubQuery }) {
                     })
                 }
             />
-            <Choice
-                label="Number of Players"
-                options={playerCounts}
-                value={String(query.players)}
-                onChoose={(value) => askHub({ ...query, players: Number(value) })}
-            />
+            <PlayersSlider query={query} />
             <Choice
                 label="Length"
                 options={lengths}
@@ -174,6 +180,31 @@ function Choices({ query }: { query: HubQuery }) {
                 />
             )}
         </FieldGroup>
+    );
+}
+
+/** 0 is any number. The list is asked for when the thumb is let go, not at every step of a drag. */
+function PlayersSlider({ query }: { query: HubQuery }) {
+    const [dragged, setDragged] = useState<number | null>(null);
+    const players = dragged ?? query.players;
+
+    return (
+        <FieldSet className="max-w-sm">
+            <FieldLegend variant="label">Number of Players: {players || 'Any'}</FieldLegend>
+            <Slider
+                aria-label="Number of Players"
+                min={0}
+                max={15}
+                step={1}
+                value={[players]}
+                onValueChange={([value]) => setDragged(value)}
+                onValueCommit={([value]) => askHub({ ...query, players: value })}
+                onLostPointerCapture={() => setDragged(null)}
+                onKeyUp={() => setDragged(null)}
+                // Keeps a drag along the slider from moving the phone's drawer.
+                data-vaul-no-drag
+            />
+        </FieldSet>
     );
 }
 
