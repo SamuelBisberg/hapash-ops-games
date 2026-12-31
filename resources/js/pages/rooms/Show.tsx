@@ -1,7 +1,9 @@
 import { CheckIcon, CopyIcon } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useRef, useState } from 'react';
 
 import { EndMatchButton } from '@/components/end-match-button';
+import { HubLink } from '@/components/hub-link';
 import { JoinRequests } from '@/components/join-requests';
 import { LeaveRoomButton } from '@/components/leave-room-button';
 import { ListingSwitch } from '@/components/listing-switch';
@@ -13,7 +15,7 @@ import { PlayerPicker } from '@/components/player-picker';
 import { RoomPlayers } from '@/components/room-players';
 import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel, FieldSeparator } from '@/components/ui/field';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { useUpdates } from '@/hooks/use-updates';
 import AppLayout from '@/layouts/app-layout';
@@ -43,8 +45,6 @@ interface Room {
     /** Why the Host can't start yet, or null. */
     start_refusal: string | null;
     listed: boolean;
-    /** What the Host can switch the Room to, or null for anyone else and during a Match. */
-    games: Game[] | null;
 }
 
 export default function Show({ room }: { room: Room }) {
@@ -92,41 +92,57 @@ export default function Show({ room }: { room: Room }) {
             <Card>
                 <CardHeader>
                     <CardTitle>{room.game.name}</CardTitle>
-                    <CardDescription>Share the code or the link to fill the Room.</CardDescription>
+                    <CardDescription>Share the code, the QR code or the link to fill the Room.</CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <p className="text-center font-mono text-4xl font-semibold tracking-widest">
-                        <span className="sr-only">Room code </span>
-                        {room.code}
-                    </p>
-                    <InviteLink link={room.link} />
-                    <ListingSwitch code={room.code} listed={room.listed} editable={Boolean(me?.host)} />
+                <CardContent>
+                    <FieldGroup>
+                        <div className="flex flex-col items-center gap-3">
+                            <QRCodeSVG
+                                value={room.link}
+                                size={176}
+                                marginSize={2}
+                                title="QR code to join the Room"
+                                className="rounded-lg border"
+                            />
+                            <p className="font-mono text-4xl font-semibold tracking-widest">
+                                <span className="sr-only">Room code </span>
+                                {room.code}
+                            </p>
+                        </div>
+                        <InviteLink link={room.link} />
+                        <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                            Settings
+                        </FieldSeparator>
+                        <ListingSwitch code={room.code} listed={room.listed} editable={Boolean(me?.host)} />
+                        <MatchSettings
+                            code={room.code}
+                            timeLimit={room.time_limit}
+                            timeLimits={room.time_limits}
+                            penalty={room.penalty}
+                            editable={Boolean(me?.host) && !room.playing}
+                        />
+                    </FieldGroup>
                 </CardContent>
             </Card>
-            <JoinRequests code={room.code} requests={room.requests} />
             <RoomPlayers
                 code={room.code}
                 players={room.players}
                 capacity={room.capacity}
                 playing={room.playing}
                 host={Boolean(me?.host)}
-            />
-            <MatchSettings
-                code={room.code}
-                game={room.game.id}
-                games={room.games}
-                timeLimit={room.time_limit}
-                timeLimits={room.time_limits}
-                penalty={room.penalty}
-                editable={Boolean(me?.host) && !room.playing}
-            />
-            {me?.host && !room.playing && room.players.length > room.game.max_players && (
-                <PlayerPicker code={room.code} game={room.game} players={room.players} />
-            )}
-            {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
-            {/* A Host who sits a Match out can still end it. */}
-            {me?.host && room.playing && <EndMatchButton action={`/rooms/${room.code}/matches`} />}
-            {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
+                before={<JoinRequests code={room.code} requests={room.requests} bare />}
+            >
+                {me?.host && !room.playing && room.players.length > room.game.max_players && (
+                    <PlayerPicker code={room.code} game={room.game} players={room.players} />
+                )}
+                {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
+                {/* A Host who sits a Match out can still end it. */}
+                {me?.host && room.playing && <EndMatchButton action={`/rooms/${room.code}/matches`} />}
+                <div className="flex flex-wrap justify-center gap-2">
+                    {!room.playing && <HubLink />}
+                    {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
+                </div>
+            </RoomPlayers>
         </div>
     );
 }
@@ -154,8 +170,10 @@ function InviteLink({ link }: { link: string }) {
             await navigator.clipboard.writeText(link);
             setCopied(true);
         } catch {
-            // Browsers only offer the clipboard over HTTPS, so leave the link ready to copy by hand.
+            // Browsers only offer the clipboard over HTTPS. The older command works without it,
+            // and if that fails too the link is left selected to copy by hand.
             input.current?.select();
+            setCopied(document.execCommand('copy'));
         }
     };
 
@@ -171,8 +189,9 @@ function InviteLink({ link }: { link: string }) {
                     onFocus={(event) => event.target.select()}
                 />
                 <InputGroupAddon align="inline-end">
-                    <InputGroupButton size="icon-xs" onClick={copy} aria-label={copied ? 'Copied' : 'Copy link'}>
-                        {copied ? <CheckIcon /> : <CopyIcon />}
+                    <InputGroupButton variant="secondary" onClick={copy}>
+                        {copied ? <CheckIcon data-icon="inline-start" /> : <CopyIcon data-icon="inline-start" />}
+                        {copied ? 'Copied' : 'Copy'}
                     </InputGroupButton>
                 </InputGroupAddon>
             </InputGroup>

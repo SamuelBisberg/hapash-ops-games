@@ -4,47 +4,74 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldError } from '@/components/ui/field';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Spinner } from '@/components/ui/spinner';
 
 interface Props {
     code: string;
     requests: { id: number; nickname: string }[];
     className?: string;
+    bare?: boolean;
 }
 
 /** The Join Requests the Host has yet to answer. Nobody else is sent any. */
-export function JoinRequests({ code, requests, className }: Props) {
+export function JoinRequests({ code, requests, className, bare }: Props) {
     const { request: refusal } = usePage().props.errors;
 
     if (requests.length === 0) {
         return null;
     }
 
-    return (
-        <Card size="sm" className={className} role="region" aria-label="Join Requests">
-            <CardHeader>
-                <CardTitle>Join Requests</CardTitle>
-                <CardDescription>Accept a Player to have them in from the next Match.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-                <ul className="flex flex-col gap-3">
-                    {requests.map(({ id, nickname }) => (
-                        <li key={id} className="flex items-center gap-2">
+    const list = (
+        <>
+            <ItemGroup className="gap-1">
+                {requests.map(({ id, nickname }) => (
+                    <Item key={id} size="xs" role="listitem">
+                        <ItemMedia>
                             <Avatar size="sm">
                                 <AvatarFallback>{Array.from(nickname)[0]?.toUpperCase()}</AvatarFallback>
                             </Avatar>
-                            <bdi className="min-w-0 flex-1 truncate">{nickname}</bdi>
+                        </ItemMedia>
+                        <ItemContent className="min-w-0">
+                            <ItemTitle>
+                                <bdi className="truncate">{nickname}</bdi>
+                            </ItemTitle>
+                        </ItemContent>
+                        <ItemActions>
                             <Answer url={`/rooms/${code}/join-requests/${id}`} method="put" nickname={nickname}>
                                 Accept
                             </Answer>
                             <Answer url={`/rooms/${code}/join-requests/${id}`} method="delete" nickname={nickname}>
                                 Decline
                             </Answer>
-                        </li>
-                    ))}
-                </ul>
-                <FieldError>{refusal}</FieldError>
-            </CardContent>
+                        </ItemActions>
+                    </Item>
+                ))}
+            </ItemGroup>
+            <FieldError>{refusal}</FieldError>
+        </>
+    );
+    const help = 'Accept a Player to have them in from the next Match.';
+
+    if (bare) {
+        return (
+            <Item variant="outline" role="region" aria-label="Join Requests">
+                <ItemContent>
+                    <ItemTitle>Join Requests</ItemTitle>
+                    <ItemDescription>{help}</ItemDescription>
+                </ItemContent>
+                <div className="flex w-full flex-col gap-2">{list}</div>
+            </Item>
+        );
+    }
+
+    return (
+        <Card size="sm" className={className} role="region" aria-label="Join Requests">
+            <CardHeader>
+                <CardTitle>Join Requests</CardTitle>
+                <CardDescription>{help}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">{list}</CardContent>
         </Card>
     );
 }

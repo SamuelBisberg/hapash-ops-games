@@ -39,7 +39,7 @@ export function LowestUniqueNumberMatch({ code, match, onLeaveResult }: Props) {
     return (
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
             <div className="flex flex-col items-center gap-1 text-center">
-                <h1 className="font-heading text-lg font-semibold">Lowest Unique Number</h1>
+                <h1 className="font-heading text-lg font-semibold">{match.game_name}</h1>
                 <p className="text-sm text-muted-foreground">
                     {!match.finished && `Round ${board.round} of ${board.rounds}. `}The lowest number that only one
                     Player picks scores a point.

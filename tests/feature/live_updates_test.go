@@ -92,13 +92,7 @@ func watchedRoom(t *testing.T) (dana, noa *laraveltest.Client, code, channel str
 }
 
 func TestAChangeInTheLobbyTellsOnlyTheRoomsScreens(t *testing.T) {
-	dana, noa, code, room, sent := watchedRoom(t)
-
-	setReady(noa, code).AssertValid()
-	sent.assert(room)
-
-	unsetReady(noa, code).AssertValid()
-	sent.assert(room)
+	dana, _, code, room, sent := watchedRoom(t)
 
 	changeSettings(dana, code, 60, "none").AssertValid()
 	sent.assert(room)
@@ -128,7 +122,6 @@ func TestLookingAtTheScreensTellsNobody(t *testing.T) {
 func TestWhatChangesNothingTellsNobody(t *testing.T) {
 	dana, noa, code, _, sent := watchedRoom(t)
 
-	start(dana, code).AssertInvalid("start")
 	start(noa, code).AssertInvalid("start")
 	changeSettings(dana, code, 30, "lose").AssertValid()
 	switchGame(dana, code, "tic-tac-toe").AssertValid()

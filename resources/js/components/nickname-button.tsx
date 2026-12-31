@@ -1,5 +1,5 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { NicknameField } from '@/components/nickname-field';
 import { Button } from '@/components/ui/button';
@@ -15,11 +15,13 @@ interface Props extends Pick<ComponentProps<typeof Button>, 'variant' | 'disable
     title: string;
     /** Another field whose errors the dialog shows. */
     errorField?: string;
+    /** Leads the button's label, and gives way to the spinner while sending. */
+    icon?: ReactNode;
     children: string;
 }
 
 /** A button that posts a Player's Nickname, asking a Guest for one first if they haven't given it. */
-export function NicknameButton({ url, data, title, errorField, variant, disabled, children }: Props) {
+export function NicknameButton({ url, data, title, errorField, variant, disabled, icon, children }: Props) {
     // An Account's Nickname, or the one a Guest last went by.
     const { nickname } = usePage<{ nickname: string }>().props;
     const [asking, setAsking] = useState(false);
@@ -39,7 +41,7 @@ export function NicknameButton({ url, data, title, errorField, variant, disabled
                 onClick={() => (nickname ? send() : setAsking(true))}
                 disabled={disabled || form.processing}
             >
-                {form.processing && <Spinner data-icon="inline-start" />}
+                {form.processing ? <Spinner data-icon="inline-start" /> : icon}
                 {children}
             </Button>
             <Dialog open={asking} onOpenChange={setAsking}>

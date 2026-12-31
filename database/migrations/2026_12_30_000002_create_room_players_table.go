@@ -15,7 +15,6 @@ func createRoomPlayersTable(ctx context.Context) error {
 		table.String("nickname")
 		table.String("avatar").Nullable()
 		table.String("status")
-		table.Boolean("ready").Default(false)
 		table.Boolean("picked").Default(false)
 		table.Timestamp("joined_at")
 		table.Timestamp("last_seen_at")

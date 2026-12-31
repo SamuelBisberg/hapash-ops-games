@@ -76,16 +76,6 @@ func TestAPlayerWhoComesBackIsTheNewestInTheRoom(t *testing.T) {
 	client.AssertDatabaseCount("room_players", 3)
 }
 
-func TestAPlayerWhoComesBackIsNotReady(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
-	setReady(noa, code)
-	leave(t, noa, code, "Noa")
-
-	joinRoom(noa, code, "Noa").AssertValid()
-
-	assertReady(t, dana, code)
-}
-
 func TestTheFirstPlayerIntoAnEmptiedRoomIsItsHost(t *testing.T) {
 	client := tests.New(t)
 	code := createRoom(t, client, "Dana")

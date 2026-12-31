@@ -1,6 +1,8 @@
 package hub
 
 import (
+	"context"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -41,11 +43,27 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	query, err := r.Query[actions.HubQuery]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	query = query.Normalized(models.CurrentUser(r) != nil)
+
+	favorites, err := actions.Favorites(r, models.CurrentUser(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Hub", inertia.Props{
-		"games":    services.From(r).OfferedGames(),
-		"nickname": player.Nickname,
-		"live":     live,
-		"results":  finished,
+		// A page fetched again, to fill the gap a removed Favorite leaves, adds only what is new.
+		"games": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return actions.HubGames(ctx, query, favorites, r.Page(actions.HubPageSize))
+		}).MatchOn("data.id"),
+		"query":     query,
+		"favorites": favorites,
+		"nickname":  player.Nickname,
+		"live":      live,
+		"results":   finished,
 	})
 }
 
@@ -55,9 +73,14 @@ func liveNow(r *web.Request, player actions.Player) ([]liveMatch, error) {
 		return nil, err
 	}
 
+	catalog, err := actions.AsNamed(r, services.From(r).Games)
+	if err != nil {
+		return nil, err
+	}
+
 	listed := []liveMatch{}
 	for _, live := range running {
-		game, _ := services.From(r).Games.Find(live.Match.GameID)
+		game, _ := catalog.Find(live.Match.GameID)
 		entry := liveMatch{
 			Room:     live.Room.ID,
 			Game:     game.Name,

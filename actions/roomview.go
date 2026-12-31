@@ -34,9 +34,11 @@ type RoomMember struct {
 
 type MatchSeat struct {
 	Match models.Match
-	Seat  int
-	Board any
-	Step  int
+	// GameName is the Match's own, which the Room may since have switched from.
+	GameName string
+	Seat     int
+	Board    any
+	Step     int
 	// SecondsLeft is nil once the Match is over.
 	SecondsLeft *float64
 }
@@ -82,8 +84,11 @@ func ViewRoom(ctx context.Context, room models.Room, game games.Game, player Pla
 	if err != nil || view.Playing {
 		return view, err
 	}
-	view.Games = RoomGames(ctx)
-	if refusal, ok := errors.AsType[Refusal](CheckStart(game, members, playing, room.HostID)); ok {
+	view.Games, err = AsNamed(ctx, RoomGames(ctx))
+	if err != nil {
+		return view, err
+	}
+	if refusal, ok := errors.AsType[Refusal](CheckStart(game, members, playing)); ok {
 		view.StartRefusal = &refusal
 	}
 
@@ -97,7 +102,11 @@ func seatOf(ctx context.Context, match models.Match, player Player) (*MatchSeat,
 	}
 
 	seat := &MatchSeat{Match: match, Seat: match.Players[mine].Seat}
-	var err error
+	game, err := NamedGame(ctx, match.GameID)
+	if err != nil {
+		return nil, err
+	}
+	seat.GameName = game.Name
 	seat.Board, seat.Step, err = MatchView(ctx, match, seat.Seat)
 	if err != nil {
 		return nil, err

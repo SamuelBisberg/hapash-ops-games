@@ -31,7 +31,6 @@ func TestTheHostSwitchesTheRoomToAnotherGameAndBack(t *testing.T) {
 	assertGame(noa, code, "lowest-unique-number")
 	// Two are too few for it.
 	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", "Lowest Unique Number needs 3 Players.")
-	setReady(noa, code).AssertValid()
 	assertStartRefused(dana, code, "Lowest Unique Number needs 3 Players.")
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
@@ -43,34 +42,28 @@ func TestTheHostSwitchesTheRoomToAnotherGameAndBack(t *testing.T) {
 	}
 }
 
-func TestSwitchingGameResetsReadyAndTakesTheNewGamesDefaults(t *testing.T) {
+func TestSwitchingGameTakesTheNewGamesDefaults(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
 	changeSettings(dana, code, 15, "lose").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "lowest-unique-number").AssertValid()
 
 	assertSettings(noa, code, 30, "none")
-	assertReady(t, dana, code)
 
 	changeSettings(dana, code, 60, "none").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
 
 	assertSettings(noa, code, 30, "lose")
-	assertReady(t, dana, code)
 }
 
 func TestChoosingTheGameTheRoomHasChangesNothing(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
+	dana, _, code := ticTacToeRoom(t)
 	changeSettings(dana, code, 15, "none").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
 
 	assertSettings(dana, code, 15, "none")
-	assertReady(t, dana, code, "Noa")
 }
 
 func TestOnlyTheHostSwitchesTheGame(t *testing.T) {
@@ -95,7 +88,7 @@ func TestTheGameStaysPutWhileAMatchIsPlayed(t *testing.T) {
 
 func TestARoomOnlySwitchesToAPlayableGameThatIsOffered(t *testing.T) {
 	dana, _, code := ticTacToeRoom(t)
-	withASocketGame(dana)
+	withASocketGame(t, dana)
 
 	// Coming soon, Single-player, unknown, and one that requires sockets while they're off.
 	for _, game := range []string{"chess", "memory-match", "ludo", "made-up"} {
@@ -107,7 +100,7 @@ func TestARoomOnlySwitchesToAPlayableGameThatIsOffered(t *testing.T) {
 }
 
 func TestARoomSwitchesToAGameThatRequiresSocketsWhileTheyAreOn(t *testing.T) {
-	dana := withASocketGame(tests.New(t, socketsSwitchedOn()))
+	dana := withASocketGame(t, tests.New(t, socketsSwitchedOn()))
 	// No socket server runs for the updates to go to.
 	broadcasttest.New(dana)
 	code := createRoom(t, dana, "Dana")
@@ -131,7 +124,7 @@ func offeredGames(player *laraveltest.Client, code string) []string {
 
 func TestTheHostIsOfferedTheGamesToSwitchToBetweenMatches(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
-	withASocketGame(dana)
+	withASocketGame(t, dana)
 	want := []string{"tic-tac-toe", "lowest-unique-number"}
 
 	if got := offeredGames(dana, code); !slices.Equal(got, want) {

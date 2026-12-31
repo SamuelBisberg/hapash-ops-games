@@ -1,7 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Field,
@@ -36,42 +35,38 @@ export function PlayerPicker({ code, game, players }: Props) {
     }
 
     return (
-        <Card>
-            <CardContent>
-                <FieldSet>
-                    <FieldLegend>Who plays</FieldLegend>
-                    <FieldDescription>
-                        {game.name} takes {game.max_players} Players, and those who have waited longest are picked for
-                        you. To swap, untick one first.
-                    </FieldDescription>
-                    <FieldGroup data-slot="checkbox-group">
-                        {players.map((player) => {
-                            const disabled = saving || (full && !player.plays);
+        <FieldSet>
+            <FieldLegend>Who plays</FieldLegend>
+            <FieldDescription>
+                {game.name} takes {game.max_players} Players, and those who have waited longest are picked for you. To
+                swap, untick one first.
+            </FieldDescription>
+            <FieldGroup data-slot="checkbox-group">
+                {players.map((player) => {
+                    const disabled = saving || (full && !player.plays);
 
-                            return (
-                                <Field key={player.id} orientation="horizontal" data-disabled={disabled}>
-                                    <Checkbox
-                                        id={`plays-${player.id}`}
-                                        checked={player.plays}
-                                        disabled={disabled}
-                                        onCheckedChange={(checked) =>
-                                            save(
-                                                checked === true
-                                                    ? [...picked, player.id]
-                                                    : picked.filter((id) => id !== player.id),
-                                            )
-                                        }
-                                    />
-                                    <FieldLabel htmlFor={`plays-${player.id}`} className="min-w-0 font-normal">
-                                        <bdi className="truncate">{player.nickname}</bdi>
-                                    </FieldLabel>
-                                </Field>
-                            );
-                        })}
-                    </FieldGroup>
-                    {errors.pick && <FieldError>{errors.pick}</FieldError>}
-                </FieldSet>
-            </CardContent>
-        </Card>
+                    return (
+                        <Field key={player.id} orientation="horizontal" data-disabled={disabled}>
+                            <Checkbox
+                                id={`plays-${player.id}`}
+                                checked={player.plays}
+                                disabled={disabled}
+                                onCheckedChange={(checked) =>
+                                    save(
+                                        checked === true
+                                            ? [...picked, player.id]
+                                            : picked.filter((id) => id !== player.id),
+                                    )
+                                }
+                            />
+                            <FieldLabel htmlFor={`plays-${player.id}`} className="min-w-0 font-normal">
+                                <bdi className="truncate">{player.nickname}</bdi>
+                            </FieldLabel>
+                        </Field>
+                    );
+                })}
+            </FieldGroup>
+            {errors.pick && <FieldError>{errors.pick}</FieldError>}
+        </FieldSet>
     );
 }

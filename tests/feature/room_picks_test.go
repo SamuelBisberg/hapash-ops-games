@@ -118,9 +118,6 @@ func TestThoseWhoHaveWaitedLongestArePreselected(t *testing.T) {
 
 	for _, pair := range [][]string{{"Dana", "Noa"}, {"Dana", "Gil"}, {"Noa", "Gil"}, {"Dana", "Noa"}} {
 		assertPlaying(t, dana, code, pair...)
-		for _, nickname := range pair {
-			setReady(clients[nickname], code).AssertValid()
-		}
 		start(dana, code).AssertValid()
 		dana.Travel(time.Second)
 		playToTheEnd(t, code, clients[pair[0]], clients[pair[1]])
@@ -148,8 +145,6 @@ func TestTheHostPicksWhoPlaysAndTheOthersWaitWithoutSeeingTheBoard(t *testing.T)
 	for _, player := range []*laraveltest.Client{dana, noa, gil} {
 		assertPlaying(t, player, code, "Noa", "Gil")
 	}
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
 	start(dana, code).AssertValid()
 
 	dana.Get("/rooms/"+code).AssertProp("room.playing", true).AssertProp("room.match", nil)
@@ -170,25 +165,8 @@ func TestTheHostPicksWhoPlaysAndTheOthersWaitWithoutSeeingTheBoard(t *testing.T)
 	}
 }
 
-func TestStartNeedsThosePickedToBeReadyAndNotTheOthers(t *testing.T) {
-	dana, noa, gil, code := crowdedRoom(t)
-	eli := comeIn(t, dana, code, "Eli")
-	pick(t, dana, code, "Gil", "Eli").AssertValid()
-
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
-	assertStartRefused(dana, code, "Not everyone who plays is ready.")
-
-	setReady(eli, code).AssertValid()
-	unsetReady(noa, code).AssertValid()
-	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", nil)
-	start(dana, code).AssertValid()
-}
-
 func TestAPickThatLeavesAPlaceOpenMakesStartUnavailable(t *testing.T) {
-	dana, noa, gil, code := crowdedRoom(t)
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
+	dana, noa, _, code := crowdedRoom(t)
 	const short = "Pick 2 Players to play."
 
 	pick(t, dana, code, "Gil").AssertValid()
@@ -225,8 +203,7 @@ func TestSomeoneWhoComesInDoesNotTakeThePlaceOfOneWhoWasPicked(t *testing.T) {
 }
 
 func TestAPlaceTheHostLeftOpenStaysOpenWhenSomeoneComesIn(t *testing.T) {
-	dana, noa, _, code := crowdedRoom(t)
-	setReady(noa, code).AssertValid()
+	dana, _, _, code := crowdedRoom(t)
 	// Noa is unticked, which leaves their place open.
 	pick(t, dana, code, "Dana").AssertValid()
 
@@ -287,8 +264,6 @@ func TestNobodyIsPickedWhileAMatchIsPlayed(t *testing.T) {
 func TestAPickHoldsForOneMatch(t *testing.T) {
 	dana, noa, gil, code := crowdedRoom(t)
 	pick(t, dana, code, "Noa", "Gil").AssertValid()
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
 	start(dana, code).AssertValid()
 	dana.Travel(time.Second)
 

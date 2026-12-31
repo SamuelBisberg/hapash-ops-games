@@ -30,48 +30,6 @@ func ticTacToeRoom(t *testing.T) (dana, noa *laraveltest.Client, code string) {
 	return dana, noa, code
 }
 
-func setReady(player *laraveltest.Client, code string) *webtest.Response {
-	return player.From("/rooms/"+code).Post("/rooms/"+code+"/ready", nil)
-}
-
-func unsetReady(player *laraveltest.Client, code string) *webtest.Response {
-	return player.From("/rooms/" + code).Delete("/rooms/" + code + "/ready")
-}
-
-// readyPlayers is the Nicknames the Lobby shows as ready.
-func readyPlayers(player *laraveltest.Client, code string) []string {
-	var ready []string
-	for _, listed := range player.Get("/rooms/" + code).Prop[[]struct {
-		Nickname string `json:"nickname"`
-		Ready    bool   `json:"ready"`
-	}]("room.players") {
-		if listed.Ready {
-			ready = append(ready, listed.Nickname)
-		}
-	}
-
-	return ready
-}
-
-func assertReady(t *testing.T, player *laraveltest.Client, code string, want ...string) {
-	t.Helper()
-
-	if got := readyPlayers(player, code); !slices.Equal(got, want) {
-		t.Errorf("want %q ready, got %q", want, got)
-	}
-}
-
-func TestPlayersSetAndUnsetReady(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
-	assertReady(t, dana, code)
-
-	setReady(noa, code).AssertRedirect("/rooms/" + code).AssertValid()
-	assertReady(t, dana, code, "Noa")
-
-	unsetReady(noa, code).AssertValid()
-	assertReady(t, dana, code)
-}
-
 func start(player *laraveltest.Client, code string) *webtest.Response {
 	return player.From("/rooms/"+code).Post("/rooms/"+code+"/matches", nil)
 }
@@ -101,9 +59,8 @@ func matchIn(player *laraveltest.Client, code string) *shownMatch {
 	return player.Get("/rooms/" + code).Prop[*shownMatch]("room.match")
 }
 
-func TestTheHostStartsAMatchOnceTheOtherPlayerIsReady(t *testing.T) {
+func TestTheHostStartsAMatch(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
-	setReady(noa, code)
 
 	start(dana, code).AssertRedirect("/rooms/" + code).AssertValid()
 
@@ -118,7 +75,6 @@ func TestTheHostStartsAMatchOnceTheOtherPlayerIsReady(t *testing.T) {
 		"room_id": roomWithCode(t, dana, code).ID, "game_id": "tic-tac-toe", "status": "playing",
 	})
 	dana.AssertDatabaseHas("match_players", db.Values{"nickname": "Noa"})
-	assertReady(t, dana, code)
 }
 
 // assertStartRefused checks that nothing started and that the Player was told why.
@@ -129,9 +85,6 @@ func assertStartRefused(player *laraveltest.Client, code, message string) {
 
 func TestOnlyTheHostStarts(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
-	setReady(dana, code)
-	setReady(noa, code)
-
 	assertStartRefused(noa, code, "Only the Host can start a Match.")
 	assertStartRefused(dana.NewBrowser(), code, "You aren't in this Room.")
 }
@@ -144,38 +97,29 @@ func TestAMatchNeedsBothPlayers(t *testing.T) {
 	assertStartRefused(dana, code, "Tic-Tac-Toe needs 2 Players.")
 }
 
-func TestAMatchNeedsTheOtherPlayerToBeReady(t *testing.T) {
+func TestTheHostStartsAsSoonAsThereAreEnoughPlayers(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
-	const waiting = "Not everyone who plays is ready."
 
-	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", waiting)
-	assertStartRefused(dana, code, waiting)
-
-	setReady(noa, code)
 	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", nil)
 	// Only the Host is told, as only the Host starts.
 	noa.Get("/rooms/"+code).AssertProp("room.start_refusal", nil)
 
-	unsetReady(noa, code)
-	assertStartRefused(dana, code, waiting)
+	start(dana, code).AssertValid()
 }
 
-func TestNeitherStartNorReadyWorksWhileAMatchIsPlayed(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
-	setReady(noa, code)
+func TestNothingStartsWhileAMatchIsPlayed(t *testing.T) {
+	dana, _, code := ticTacToeRoom(t)
 	start(dana, code).AssertValid()
 
 	start(dana, code).AssertInvalidMessage("start", "A Match is being played.")
-	setReady(noa, code).AssertInvalidMessage("ready", "A Match is being played.")
 
 	dana.AssertDatabaseCount("matches", 1)
 }
 
 func TestTheTwoLongestInTheRoomPlayAndTheOthersDoNotSeeTheBoard(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
+	dana, _, code := ticTacToeRoom(t)
 	gil := dana.NewBrowser()
 	joinRoom(gil, code, "Gil")
-	setReady(noa, code)
 
 	start(dana, code).AssertValid()
 
@@ -207,11 +151,10 @@ func take(player *laraveltest.Client, code string, square int) *webtest.Response
 		Post("/rooms/"+code+"/choices", url.Values{"choice": {strconv.Itoa(square)}})
 }
 
-// newMatch readies Noa, has Dana start, and returns the two in the order of their Turns.
+// newMatch has Dana start, and returns the two in the order of their Turns.
 func newMatch(t *testing.T, dana, noa *laraveltest.Client, code string) (first, second *laraveltest.Client) {
 	t.Helper()
 
-	setReady(noa, code).AssertValid()
 	start(dana, code).AssertValid()
 
 	match := matchIn(dana, code)
@@ -264,7 +207,7 @@ func TestPlayersTakeSquaresInTurns(t *testing.T) {
 	}
 }
 
-func TestAWonMatchIsShownRecordedAndResetsReady(t *testing.T) {
+func TestAWonMatchIsShownAndRecorded(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
 	first, second := newMatch(t, dana, noa, code)
 
@@ -283,7 +226,6 @@ func TestAWonMatchIsShownRecordedAndResetsReady(t *testing.T) {
 	dana.AssertDatabaseHas("matches", db.Values{"status": "finished"})
 	dana.AssertDatabaseHas("match_players", db.Values{"score": 1, "outcome": "won"})
 	dana.AssertDatabaseHas("match_players", db.Values{"score": 0, "outcome": "lost"})
-	assertReady(t, dana, code)
 
 	take(second, code, 8).AssertInvalidMessage("choice", "That Match is over.")
 }

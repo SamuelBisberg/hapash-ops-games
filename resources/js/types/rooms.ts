@@ -5,6 +5,7 @@ export type Penalty = 'lose' | 'none';
 export interface RoomMatch<Board> {
     id: number;
     game: string;
+    game_name: string;
     board: Board;
     /** The Turn or Round being played, which a choice says it was made in. */
     step: number;
@@ -27,7 +28,6 @@ export interface RoomPlayer {
     avatar: string | null;
     host: boolean;
     you: boolean;
-    ready: boolean;
     plays: boolean;
     /** True for those who aren't in the Match being played. */
     waits: boolean;

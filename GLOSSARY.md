@@ -13,7 +13,7 @@ A Player without an Account, known only by a Nickname. A Guest can browse and pl
 _Avoid_: Anonymous user, visitor
 
 **Account**:
-A lasting identity that anyone can sign up for, which keeps a Player's stats, streaks and leaderboard places.
+A lasting identity that anyone can sign up for, which keeps a Player's stats, streaks, leaderboard places and Favorites.
 _Avoid_: Profile, membership
 
 **Nickname**:
@@ -31,6 +31,10 @@ _Avoid_: Dashboard, lobby
 **Game**:
 Something that can be played from the Hub. It is either a Single-player Game or a Multiplayer Game.
 
+**Favorite**:
+A Game that a Player with an Account has marked to find again. It is private to that Player.
+_Avoid_: Like, bookmark
+
 **Single-player Game**:
 A Game one Player plays alone.
 _Avoid_: Solo game
@@ -44,7 +48,7 @@ A group of Players gathered under a short code to play Multiplayer Games, one Ga
 _Avoid_: Session, party
 
 **Lobby**:
-A Room's waiting screen between Matches, where Players say they are ready.
+A Room's waiting screen between Matches, where Players wait for the Host to start the next one.
 _Avoid_: Waiting room
 
 **Host**:

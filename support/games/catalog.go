@@ -1,7 +1,11 @@
 // Package games is the catalog of the Games the Hub offers.
 package games
 
-import "slices"
+import (
+	"embed"
+	"io/fs"
+	"slices"
+)
 
 // ID names a Game for good. Records store it, so it is never renamed or reused.
 type ID string
@@ -22,11 +26,13 @@ const (
 )
 
 type Game struct {
-	ID         ID      `json:"id"`
-	Name       string  `json:"name"`
-	Section    Section `json:"section"`
-	MinPlayers int     `json:"min_players"`
-	MaxPlayers int     `json:"max_players"`
+	ID   ID     `json:"id"`
+	Name string `json:"name"`
+	// Description only seeds the games table, as [Picture] does. The table owns both from then on.
+	Description string  `json:"-"`
+	Section     Section `json:"section"`
+	MinPlayers  int     `json:"min_players"`
+	MaxPlayers  int     `json:"max_players"`
 	// Minutes is how long a Match lasts, or 0 while that isn't known.
 	Minutes         int  `json:"minutes"`
 	RequiresSockets bool `json:"-"`
@@ -46,11 +52,11 @@ type Catalog []Game
 
 // All is every Game there is.
 var All = Catalog{
-	{ID: MemoryMatch, Name: "Memory Match", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true, ScoreUnit: "move", Rules: MemoryMatchRules{}},
-	{ID: CodeBreaker, Name: "Code Breaker", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1},
-	{ID: TicTacToe, Name: "Tic-Tac-Toe", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true, DefaultPenalty: LosePenalty, Rules: TicTacToeRules{}},
-	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true, DefaultPenalty: NoPenalty, Rules: LowestUniqueNumberRules{}},
-	{ID: Chess, Name: "Chess", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2},
+	{ID: MemoryMatch, Name: "Memory Match", Description: "Turn over cards and find every pair in as few moves as you can.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1, Minutes: 2, Playable: true, ScoreUnit: "move", Rules: MemoryMatchRules{}},
+	{ID: CodeBreaker, Name: "Code Breaker", Description: "Crack the hidden colour code from the clues each guess leaves.", Section: SinglePlayer, MinPlayers: 1, MaxPlayers: 1},
+	{ID: TicTacToe, Name: "Tic-Tac-Toe", Description: "Take turns marking the grid and line up three before your rival.", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2, Minutes: 1, Playable: true, DefaultPenalty: LosePenalty, Rules: TicTacToeRules{}},
+	{ID: LowestUniqueNumber, Name: "Lowest Unique Number", Description: "Pick a number in secret. The lowest one nobody else picked wins.", Section: Multiplayer, MinPlayers: 3, MaxPlayers: 15, Minutes: 3, Playable: true, DefaultPenalty: NoPenalty, Rules: LowestUniqueNumberRules{}},
+	{ID: Chess, Name: "Chess", Description: "The classic duel: outthink your opponent and checkmate the king.", Section: Multiplayer, MinPlayers: 2, MaxPlayers: 2},
 }
 
 // Offered leaves out the Games that require sockets while sockets are off.
@@ -66,4 +72,12 @@ func (c Catalog) Find(id ID) (Game, bool) {
 	}
 
 	return c[i], true
+}
+
+//go:embed pictures/*.svg
+var pictures embed.FS
+
+// Picture opens the illustration of the Game with id.
+func Picture(id ID) (fs.File, error) {
+	return pictures.Open("pictures/" + string(id) + ".svg")
 }

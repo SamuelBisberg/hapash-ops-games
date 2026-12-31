@@ -7,6 +7,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -155,7 +156,15 @@ func startMatch(ctx context.Context, game games.Game, room *models.Room, players
 		}
 	}
 
-	return nil
+	return countPlay(ctx, game.ID, match.StartedAt)
+}
+
+// countPlay records on the Game what the Hub sorts it by.
+func countPlay(ctx context.Context, id games.ID, at time.Time) error {
+	_, err := model.Query[models.Game]().WhereEq("game_id", id).
+		Update(ctx, db.Values{"times_played": db.Raw("times_played + 1"), "last_played_at": at})
+
+	return err
 }
 
 func matchState(ctx context.Context, match models.Match) (games.State, error) {

@@ -9,13 +9,15 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { Toaster } from '@/components/ui/sonner';
 import { useResultPopUps } from '@/hooks/use-result-pop-ups';
 import { useUpdates } from '@/hooks/use-updates';
+import { cn } from '@/lib/utils';
 import type { LiveMatch, MatchResult } from '@/types/live';
 
 /**
  * The Matches being played, checked again every 30 seconds while it is on screen, and, with
  * sockets on, as soon as something changes. The same check brings the results that pop up.
+ * Hidden, it lists nothing but goes on checking and popping up.
  */
-export function LiveNow({ matches }: { matches: LiveMatch[] }) {
+export function LiveNow({ matches, hidden }: { matches: LiveMatch[]; hidden: boolean }) {
     const popUp = useResultPopUps();
     const check = {
         only: ['live', 'results'],
@@ -32,34 +34,45 @@ export function LiveNow({ matches }: { matches: LiveMatch[] }) {
     }, [refresh]);
 
     return (
-        <section aria-labelledby="live-now" className="flex flex-col gap-3">
+        // Out of the flow while hidden, so that it leaves no gap above the grid.
+        <div className={cn('flex min-w-0 flex-col', hidden && 'absolute')}>
             <Toaster />
-            <h2 id="live-now" className="font-heading text-lg font-semibold">
-                Live Now
-            </h2>
-            {matches.length === 0 ? (
-                <Empty className="border">
-                    <EmptyHeader>
-                        <EmptyDescription>No Matches are being played right now.</EmptyDescription>
-                    </EmptyHeader>
-                </Empty>
-            ) : (
-                <ItemGroup>
-                    {matches.map((match) => (
-                        <Item key={match.room} variant="outline" role="listitem">
-                            <ItemContent className="min-w-48">
-                                <ItemTitle>{match.game}</ItemTitle>
-                                <ItemDescription>{match.progress}</ItemDescription>
-                                <Players players={match.players} />
-                            </ItemContent>
-                            <ItemActions>
-                                <Join match={match} />
-                            </ItemActions>
-                        </Item>
-                    ))}
-                </ItemGroup>
+            {!hidden && (
+                <section aria-labelledby="live-now" className="flex min-w-0 flex-col gap-2">
+                    <h2 id="live-now" className="font-heading text-sm font-semibold">
+                        Live Now
+                    </h2>
+                    {matches.length === 0 ? (
+                        <Empty className="border py-3">
+                            <EmptyHeader>
+                                <EmptyDescription>No Matches are being played right now.</EmptyDescription>
+                            </EmptyHeader>
+                        </Empty>
+                    ) : (
+                        <ItemGroup className="flex-row items-stretch overflow-x-auto pb-1">
+                            {matches.map((match) => (
+                                <Item
+                                    key={match.room}
+                                    variant="outline"
+                                    size="sm"
+                                    role="listitem"
+                                    className="w-72 shrink-0"
+                                >
+                                    <ItemContent className="min-w-0">
+                                        <ItemTitle>{match.game}</ItemTitle>
+                                        <ItemDescription>{match.progress}</ItemDescription>
+                                        <Players players={match.players} />
+                                    </ItemContent>
+                                    <ItemActions>
+                                        <Join match={match} />
+                                    </ItemActions>
+                                </Item>
+                            ))}
+                        </ItemGroup>
+                    )}
+                </section>
             )}
-        </section>
+        </div>
     );
 }
 

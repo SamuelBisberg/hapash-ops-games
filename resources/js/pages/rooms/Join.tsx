@@ -1,6 +1,7 @@
 import { Form, usePage } from '@inertiajs/react';
 import { CircleAlertIcon } from 'lucide-react';
 
+import { HubLink } from '@/components/hub-link';
 import { NicknameField } from '@/components/nickname-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,7 @@ export default function Join({ code, game, nickname, declined, lapsed }: Props) 
                         </FieldGroup>
                     )}
                 </Form>
+                <HubLink />
             </CardContent>
         </Card>
     );

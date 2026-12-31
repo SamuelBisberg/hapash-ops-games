@@ -13,7 +13,6 @@ import (
 	"app/events"
 	"app/models"
 	"app/rules"
-	"app/services"
 	"app/support/games"
 	"app/support/guest"
 )
@@ -55,9 +54,10 @@ type roomView struct {
 }
 
 type roomMatch struct {
-	ID    int64    `json:"id"`
-	Game  games.ID `json:"game"`
-	Board any      `json:"board"`
+	ID       int64    `json:"id"`
+	Game     games.ID `json:"game"`
+	GameName string   `json:"game_name"`
+	Board    any      `json:"board"`
 	// Step is the Turn or Round being played, which a choice says it was made in.
 	Step int `json:"step"`
 	// SecondsLeft is how long the Turn or Round still has, or nil once the Match is over.
@@ -84,7 +84,6 @@ type roomPlayer struct {
 	Avatar   *string `json:"avatar"`
 	Host     bool    `json:"host"`
 	You      bool    `json:"you"`
-	Ready    bool    `json:"ready"`
 	// Plays is false for those who sit the next Match out, as the Game takes no more.
 	Plays bool `json:"plays"`
 	// Waits is true for those who aren't in the Match being played.
@@ -124,7 +123,10 @@ func Show(r *web.Request) *web.Response {
 		return TurnedAway(err)
 	}
 
-	game, _ := services.From(r).Games.Find(room.GameID)
+	game, err := actions.NamedGame(r, room.GameID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	player := actions.CurrentPlayer(r)
 	if !member {
 		return outside(r, room, game, player)
@@ -232,7 +234,6 @@ func viewOf(r *web.Request, room models.Room, game games.Game, player actions.Pl
 			Avatar:   member.Place.Avatar,
 			Host:     member.Host,
 			You:      member.You,
-			Ready:    member.Place.Ready,
 			Plays:    member.Plays,
 			Waits:    member.Waits,
 		})
@@ -252,6 +253,7 @@ func matchOf(seat *actions.MatchSeat) *roomMatch {
 	shown := &roomMatch{
 		ID:          seat.Match.ID,
 		Game:        seat.Match.GameID,
+		GameName:    seat.GameName,
 		Board:       seat.Board,
 		Step:        seat.Step,
 		SecondsLeft: seat.SecondsLeft,

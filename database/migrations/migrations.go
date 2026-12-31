@@ -12,4 +12,6 @@ var All = []db.Migration{
 	{Name: "2026_12_30_000010_create_matches_table", Run: createMatchesTable},
 	{Name: "2026_12_30_000011_create_match_players_table", Run: createMatchPlayersTable},
 	{Name: "2026_12_31_000001_create_avatars_table", Run: createAvatarsTable},
+	{Name: "2026_12_31_000002_create_games_table", Run: createGamesTable},
+	{Name: "2026_12_31_000003_create_favorites_table", Run: createFavoritesTable},
 }

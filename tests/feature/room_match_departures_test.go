@@ -57,8 +57,6 @@ func TestAPlayerWhoLeftCannotChooseWhileWaitingToComeBack(t *testing.T) {
 	noa, gil := dana.NewBrowser(), dana.NewBrowser()
 	joinRoom(noa, code, "Noa").AssertValid()
 	joinRoom(gil, code, "Gil").AssertValid()
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
 	start(dana, code).AssertValid()
 
 	leave(t, gil, code, "Gil").AssertValid()
@@ -167,7 +165,6 @@ func TestAMatchThatEveryoneLeftIsAbandoned(t *testing.T) {
 	// Nor is it shown to a Player who comes back.
 	joinRoom(noa, code, "Noa").AssertValid()
 	noa.Get("/rooms/"+code).AssertProp("room.match", nil)
-	setReady(noa, code).AssertValid()
 	start(gil, code).AssertValid()
 }
 
@@ -193,8 +190,7 @@ func TestAMatchThatALimitEndedBeforeEveryoneLeftIsFinished(t *testing.T) {
 // has run out. What happened first is applied first.
 func TestAPlayerWhoWentBeforeTheTurnRanOutLoses(t *testing.T) {
 	for range 40 {
-		dana, noa, code := timedRoom(t, 60, "lose")
-		setReady(noa, code).AssertValid()
+		dana, _, code := timedRoom(t, 60, "lose")
 		// Noa's browser stops checking in, 90 seconds before Dana starts.
 		dana.Travel(90 * time.Second)
 		start(dana, code).AssertValid()

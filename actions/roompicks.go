@@ -88,7 +88,11 @@ func PickPlayers(ctx context.Context, room models.Room, player Player, places []
 			return err
 		}
 
-		game, ok := services.From(ctx).Games.Find(locked.GameID)
+		catalog, err := AsNamed(ctx, services.From(ctx).Games)
+		if err != nil {
+			return err
+		}
+		game, ok := catalog.Find(locked.GameID)
 		if !ok {
 			return NoRules
 		}

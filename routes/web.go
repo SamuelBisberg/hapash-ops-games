@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/accounts"
 	"app/handlers/avatars"
+	"app/handlers/favorites"
 	"app/handlers/hub"
 	"app/handlers/joinrequests"
 	"app/handlers/livejoinrequests"
@@ -28,7 +29,6 @@ import (
 	"app/handlers/roommatches"
 	"app/handlers/roompicks"
 	"app/handlers/roomplayers"
-	"app/handlers/roomready"
 	"app/handlers/rooms"
 	"app/handlers/roomsettings"
 	"app/handlers/sessions"
@@ -49,8 +49,6 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Delete("/rooms/{code}/players/{player}", roomplayers.Destroy).Name("rooms.players.destroy")
 	route.Put("/rooms/{code}/join-requests/{player}", joinrequests.Update).Name("rooms.join-requests.update")
 	route.Delete("/rooms/{code}/join-requests/{player}", joinrequests.Destroy).Name("rooms.join-requests.destroy")
-	route.Post("/rooms/{code}/ready", roomready.Store).Name("rooms.ready.store")
-	route.Delete("/rooms/{code}/ready", roomready.Destroy).Name("rooms.ready.destroy")
 	route.Put("/rooms/{code}/game", roomgames.Update).Name("rooms.game.update")
 	route.Put("/rooms/{code}/picks", roompicks.Update).Name("rooms.picks.update")
 	route.Put("/rooms/{code}/settings", roomsettings.Update).Name("rooms.settings.update")
@@ -60,7 +58,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/rooms/{code}/listing", roomlisting.Store).Name("rooms.listing.store")
 	route.Delete("/rooms/{code}/listing", roomlisting.Destroy).Name("rooms.listing.destroy")
 
-	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
+	route.Get("/memory-match", memorymatches.Show).Name("memory-match")
 	route.Post("/memory-match", memorymatches.Store)
 	route.Delete("/memory-match", memorymatches.Destroy)
 	route.Put("/avatar", avatars.Update).Name("avatar.update")
@@ -86,6 +84,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Patch("/settings/profile", profiles.Update).Name("profile.update")
 		route.Put("/settings/password", passwords.Update).Name("password.update")
 		route.Delete("/settings/account", accounts.Destroy).Name("account.destroy")
+		route.Post("/favorites/{game}", favorites.Store).Name("favorites.store")
+		route.Delete("/favorites/{game}", favorites.Destroy).Name("favorites.destroy")
 	})
 
 	route.Fallback(func(*web.Request) *web.Response {

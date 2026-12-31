@@ -22,7 +22,6 @@ func lateArrival(t *testing.T) (dana, noa, gil *laraveltest.Client, code string)
 	t.Helper()
 
 	dana, noa, code = ticTacToeRoom(t)
-	setReady(noa, code)
 	start(dana, code).AssertValid()
 
 	return dana, noa, dana.NewBrowser(), code
@@ -218,7 +217,6 @@ func TestARemovedPlayerCannotAskToJoin(t *testing.T) {
 	playOut(t, dana, noa, code)
 	joinRoom(gil, code, "Gil")
 	dana.Delete(playerPath(t, dana, code, "Gil"))
-	setReady(noa, code)
 	start(dana, code).AssertValid()
 
 	assertSentToTheHub(gil.Get("/rooms/"+code), removedFromRoom)

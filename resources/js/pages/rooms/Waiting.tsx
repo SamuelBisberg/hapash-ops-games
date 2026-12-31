@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 
+import { HubLink } from '@/components/hub-link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
@@ -32,7 +33,7 @@ export default function Waiting({ channel, code, room, game, request }: Props) {
                     You asked to join as <bdi className="font-medium">{request.nickname}</bdi>.
                 </p>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="flex-col gap-2">
                 <Form
                     action={code ? `/rooms/${code}/players/${request.id}` : `/live/${room}/join-request`}
                     method="delete"
@@ -45,6 +46,7 @@ export default function Waiting({ channel, code, room, game, request }: Props) {
                         </Button>
                     )}
                 </Form>
+                <HubLink />
             </CardFooter>
         </Card>
     );

@@ -14,12 +14,14 @@ import {
 import { useEffect, useState } from 'react';
 
 import { EndMatchButton } from '@/components/end-match-button';
+import { HubLink } from '@/components/hub-link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
+import type { Game } from '@/types/games';
 
 interface Card {
     /** Which picture the card shows, or null while it is face down. */
@@ -44,7 +46,7 @@ const pictures = [
     { name: 'rocket', Icon: RocketIcon },
 ];
 
-export default function MemoryMatch({ match }: { match: Match | null }) {
+export default function MemoryMatch({ game, match }: { game: Game; match: Match | null }) {
     if (!match) {
         return (
             <Empty>
@@ -52,11 +54,12 @@ export default function MemoryMatch({ match }: { match: Match | null }) {
                     <EmptyMedia variant="icon">
                         <BrainIcon />
                     </EmptyMedia>
-                    <EmptyTitle>Memory Match</EmptyTitle>
+                    <EmptyTitle>{game.name}</EmptyTitle>
                     <EmptyDescription>Find the 8 pairs in as few moves as you can.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                     <NewMatch label="Start" />
+                    <HubLink />
                 </EmptyContent>
             </Empty>
         );
@@ -65,7 +68,7 @@ export default function MemoryMatch({ match }: { match: Match | null }) {
     return (
         <div className="mx-auto flex w-full max-w-md flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h1 className="font-heading text-lg font-semibold">Memory Match</h1>
+                <h1 className="font-heading text-lg font-semibold">{game.name}</h1>
                 <div className="flex gap-2">
                     <Badge variant="secondary">Moves: {match.board.moves}</Badge>
                     <Badge variant="secondary">
@@ -84,7 +87,7 @@ export default function MemoryMatch({ match }: { match: Match | null }) {
             )}
             <Board cards={match.board.cards} />
             <NewMatch label="New Match" />
-            {!match.finished && <EndMatchButton action="/memory-match" />}
+            {match.finished ? <HubLink /> : <EndMatchButton action="/memory-match" />}
         </div>
     );
 }

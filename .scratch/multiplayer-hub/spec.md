@@ -8,7 +8,7 @@ The Hub is empty. A Player with a few minutes to spare has nothing to play, alon
 
 ## Solution
 
-The Hub lists the Games in two sections, Single-player and Multiplayer. A Host creates a Room, others join with a short code or a link, they press Ready in the Lobby and the Host starts a Match. The Room stays together and can switch to another Game. A "Live now" list on the Hub shows the Matches being played, from which a Player can ask to join, and a pop-up announces each result.
+The Hub lists the Games in two sections, Single-player and Multiplayer. A Host creates a Room, others join with a short code or a link, they wait in the Lobby and the Host starts a Match. The Room stays together and can switch to another Game. A "Live now" list on the Hub shows the Matches being played, from which a Player can ask to join, and a pop-up announces each result.
 
 The server holds all game rules and state. The browser only sends a Player's choices and shows what that Player may see. Every Match is recorded.
 
@@ -32,10 +32,10 @@ The server holds all game rules and state. The browser only sends a Player's cho
 8. As a Player, I want to create a Room for a Multiplayer Game, so that I can gather people around it.
 9. As a Guest, I want to create or join a Room with only a Nickname.
 10. As a Player, I want a clear message when a code is wrong or the Room is closed or full.
-11. As a Player, I want to see who is in the Room and who is ready, without refreshing.
-12. As a Host, I want to start once enough Players are there and ready.
+11. As a Player, I want to see who is in the Room, without refreshing.
+12. As a Host, I want to start once enough Players are there, without anyone confirming first.
 13. As a Host, I want to set the time limit and what running out costs, so that the Match suits the group.
-14. As a Player, I want to see those settings before I press Ready.
+14. As a Player, I want to see those settings before the Match starts.
 15. As a Host, I want to switch the Room to another Game, so that we don't need a new Room.
 16. As a Host with more Players than the Game takes, I want to pick who plays.
 17. As a Host, I want to remove a Player.
@@ -99,7 +99,7 @@ None of them requires sockets.
 | Table | One row per | What it holds |
 | --- | --- | --- |
 | `rooms` | Room | code, Game ID, Host, time limit, penalty, shown on the live list, whether the Host left a place open, last activity, when closed |
-| `room_players` | Player in a Room | Account or Guest key, Nickname, status (requested, member, declined, lapsed, left, removed), ready, picked to play, joined, last seen |
+| `room_players` | Player in a Room | Account or Guest key, Nickname, status (requested, member, declined, lapsed, left, removed), picked to play, joined, last seen |
 | `matches` | Match | Game ID, Room (empty for Single-player), state as JSON, time limit, penalty, deadline, started, ended, finished or abandoned |
 | `match_players` | Player in a Match | Account (empty for a Guest), Guest key, Nickname at the time, seat, score, won, lost or draw |
 
@@ -114,7 +114,7 @@ None of them requires sockets.
 - A Nickname follows the Account rules (2 to 24 characters, compared ignoring case). A Guest can't take an Account's Nickname.
 - Only the Host switches Game, between Matches, and only to a playable Game that is offered.
 - When the Room has more members than the Game takes, the Host picks who plays. Those waiting longest are preselected. A place the Host leaves open stays open.
-- Start needs at least the Game's minimum, and every Player who will play must be ready. Ready resets after each Match, and when the Game, time limit or penalty changes.
+- Start needs at least the Game's minimum. Players don't confirm: everyone in the Room is ready, and the Host makes the move.
 - A Player has gone after pressing Leave, or after about 2 minutes without their browser checking in.
 - When the Host goes, the Player who has been in the Room longest becomes Host.
 - A Room closes after an hour in which no Player did anything. Automatic check-ins don't count.
@@ -188,7 +188,7 @@ None of them requires sockets.
 
 These were filled in while writing and were not discussed, so change any that are wrong:
 
-- With more members than the Game takes, only the Players picked to play need to be ready. Pressing Start counts as the Host being ready.
+- With more members than the Game takes, only the Players picked to play take part in the next Match.
 - Switching Game puts the time limit and penalty back to that Game's defaults.
 - With no penalty, three Tic-Tac-Toe Turns in a row without a choice end the Match as a draw, so that it can't run for ever.
 - Lowest Unique Number continues while at least 2 Players remain; a last one wins. If all remaining Players are put out in the same Round, it is a draw.

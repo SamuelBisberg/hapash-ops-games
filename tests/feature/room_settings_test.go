@@ -51,34 +51,6 @@ func TestTheHostPicksTheTimeLimitAndThePenaltyAndTheOthersSeeThem(t *testing.T) 
 	}
 }
 
-func TestChangingASettingResetsReady(t *testing.T) {
-	for name, settings := range map[string]struct {
-		seconds int
-		penalty string
-	}{
-		"the time limit": {15, "lose"},
-		"the penalty":    {30, "none"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			dana, noa, code := ticTacToeRoom(t)
-			setReady(noa, code)
-
-			changeSettings(dana, code, settings.seconds, settings.penalty).AssertValid()
-
-			assertReady(t, dana, code)
-		})
-	}
-}
-
-func TestSavingTheSameSettingsLeavesReadyAlone(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
-	setReady(noa, code)
-
-	changeSettings(dana, code, 30, "lose").AssertValid()
-
-	assertReady(t, dana, code, "Noa")
-}
-
 func TestOnlyTheHostChangesTheSettings(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
 
