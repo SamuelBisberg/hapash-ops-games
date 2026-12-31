@@ -55,7 +55,6 @@ type RoomPlayer struct {
 	Nickname string           `json:"nickname"`
 	Avatar   *string          `json:"avatar"`
 	Status   RoomPlayerStatus `json:"status"`
-	Ready    bool             `json:"ready" db:",default"`
 	// Picked is true for those the Host picked to play the next Match.
 	Picked     bool      `json:"-" db:",default"`
 	JoinedAt   time.Time `json:"joined_at"`

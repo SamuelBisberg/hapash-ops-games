@@ -64,7 +64,6 @@ export function RoomPlayers({
                                     </ItemContent>
                                     <ItemActions>
                                         {player.you && <Badge variant="outline">You</Badge>}
-                                        {player.ready && <Badge variant="secondary">Ready</Badge>}
                                         {playing && !player.waits && <Badge variant="secondary">Playing</Badge>}
                                         {!player.plays && (!playing || player.waits) && (
                                             <Badge variant="outline">Sits out</Badge>

@@ -31,7 +31,6 @@ func TestTheHostSwitchesTheRoomToAnotherGameAndBack(t *testing.T) {
 	assertGame(noa, code, "lowest-unique-number")
 	// Two are too few for it.
 	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", "Lowest Unique Number needs 3 Players.")
-	setReady(noa, code).AssertValid()
 	assertStartRefused(dana, code, "Lowest Unique Number needs 3 Players.")
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
@@ -43,34 +42,28 @@ func TestTheHostSwitchesTheRoomToAnotherGameAndBack(t *testing.T) {
 	}
 }
 
-func TestSwitchingGameResetsReadyAndTakesTheNewGamesDefaults(t *testing.T) {
+func TestSwitchingGameTakesTheNewGamesDefaults(t *testing.T) {
 	dana, noa, code := ticTacToeRoom(t)
 	changeSettings(dana, code, 15, "lose").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "lowest-unique-number").AssertValid()
 
 	assertSettings(noa, code, 30, "none")
-	assertReady(t, dana, code)
 
 	changeSettings(dana, code, 60, "none").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
 
 	assertSettings(noa, code, 30, "lose")
-	assertReady(t, dana, code)
 }
 
 func TestChoosingTheGameTheRoomHasChangesNothing(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
+	dana, _, code := ticTacToeRoom(t)
 	changeSettings(dana, code, 15, "none").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	switchGame(dana, code, "tic-tac-toe").AssertValid()
 
 	assertSettings(dana, code, 15, "none")
-	assertReady(t, dana, code, "Noa")
 }
 
 func TestOnlyTheHostSwitchesTheGame(t *testing.T) {

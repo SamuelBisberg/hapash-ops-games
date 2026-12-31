@@ -84,7 +84,6 @@ type roomPlayer struct {
 	Avatar   *string `json:"avatar"`
 	Host     bool    `json:"host"`
 	You      bool    `json:"you"`
-	Ready    bool    `json:"ready"`
 	// Plays is false for those who sit the next Match out, as the Game takes no more.
 	Plays bool `json:"plays"`
 	// Waits is true for those who aren't in the Match being played.
@@ -235,7 +234,6 @@ func viewOf(r *web.Request, room models.Room, game games.Game, player actions.Pl
 			Avatar:   member.Place.Avatar,
 			Host:     member.Host,
 			You:      member.You,
-			Ready:    member.Place.Ready,
 			Plays:    member.Plays,
 			Waits:    member.Waits,
 		})

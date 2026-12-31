@@ -179,6 +179,5 @@ func TestWhatRanOutIsAppliedBeforeTheRoomIsChanged(t *testing.T) {
 	dana.Travel(30 * time.Second)
 
 	// Nobody has looked since, yet the Match is over.
-	setReady(noa, code).AssertValid()
 	start(dana, code).AssertValid()
 }

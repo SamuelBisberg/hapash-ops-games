@@ -28,7 +28,6 @@ export interface RoomPlayer {
     avatar: string | null;
     host: boolean;
     you: boolean;
-    ready: boolean;
     plays: boolean;
     /** True for those who aren't in the Match being played. */
     waits: boolean;

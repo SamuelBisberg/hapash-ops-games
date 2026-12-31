@@ -261,8 +261,6 @@ func TestAGameWithItsOwnScoreShowsItsProgressAndLeader(t *testing.T) {
 	noa, gil := dana.NewBrowser(), dana.NewBrowser()
 	joinRoom(noa, code, "Noa").AssertValid()
 	joinRoom(gil, code, "Gil").AssertValid()
-	setReady(noa, code).AssertValid()
-	setReady(gil, code).AssertValid()
 	start(dana, code).AssertValid()
 
 	listed := onlyLive(t, dana.NewBrowser())

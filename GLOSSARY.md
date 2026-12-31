@@ -48,7 +48,7 @@ A group of Players gathered under a short code to play Multiplayer Games, one Ga
 _Avoid_: Session, party
 
 **Lobby**:
-A Room's waiting screen between Matches, where Players say they are ready.
+A Room's waiting screen between Matches, where Players wait for the Host to start the next one.
 _Avoid_: Waiting room
 
 **Host**:

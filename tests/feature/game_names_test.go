@@ -70,14 +70,13 @@ func TestARoomShowsAGamesNameAndLengthFromTheTable(t *testing.T) {
 }
 
 func TestARefusalToStartOrPickNamesTheGameAsTheTableDoes(t *testing.T) {
-	dana, noa, code := ticTacToeRoom(t)
+	dana, _, code := ticTacToeRoom(t)
 	renameGame(t, dana, "tic-tac-toe", "Noughts and Crosses", 4)
 	renameGame(t, dana, "lowest-unique-number", "Odd One Out", 6)
 
 	sendPick(dana, code, url.Values{"players[]": {"1", "2", "3"}}).AssertInvalidMessage("pick", "Noughts and Crosses takes 2 Players.")
 
 	switchGame(dana, code, "lowest-unique-number").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	// The rules still ask for the number of Players the code does.
 	dana.Get("/rooms/"+code).AssertProp("room.start_refusal", "Odd One Out needs 3 Players.")

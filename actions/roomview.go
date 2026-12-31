@@ -88,7 +88,7 @@ func ViewRoom(ctx context.Context, room models.Room, game games.Game, player Pla
 	if err != nil {
 		return view, err
 	}
-	if refusal, ok := errors.AsType[Refusal](CheckStart(game, members, playing, room.HostID)); ok {
+	if refusal, ok := errors.AsType[Refusal](CheckStart(game, members, playing)); ok {
 		view.StartRefusal = &refusal
 	}
 

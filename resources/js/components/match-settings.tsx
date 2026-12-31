@@ -80,9 +80,7 @@ export function MatchSettings({ code, timeLimit, timeLimits, penalty, editable }
                 <FieldDescription>{penalties[penalty].meaning}</FieldDescription>
             </Field>
             {refusal && <FieldError>{refusal}</FieldError>}
-            <FieldDescription>
-                {editable ? 'Changing these clears who is ready.' : 'The Host sets these between Matches.'}
-            </FieldDescription>
+            {!editable && <FieldDescription>The Host sets these between Matches.</FieldDescription>}
         </>
     );
 }

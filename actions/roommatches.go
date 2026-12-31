@@ -24,7 +24,6 @@ const (
 	HostSwitches Refusal = "Only the Host can switch the Game."
 	NotForRooms  Refusal = "This Game can't be played in a Room."
 	NoRules      Refusal = "This Game can't be played yet."
-	NotReady     Refusal = "Not everyone who plays is ready."
 )
 
 // An abandoned Match counts as none, so RoomMatch is nil after one.
@@ -44,8 +43,7 @@ func RoomMatch(ctx context.Context, room models.Room) (*models.Match, error) {
 	return &match, nil
 }
 
-// Starting counts as the Host being ready.
-func CheckStart(game games.Game, members, playing []models.RoomPlayer, hostID *int64) error {
+func CheckStart(game games.Game, members, playing []models.RoomPlayer) error {
 	switch {
 	case !game.Playable || game.Rules == nil:
 		return NoRules
@@ -53,12 +51,6 @@ func CheckStart(game games.Game, members, playing []models.RoomPlayer, hostID *i
 		return Refusal(fmt.Sprintf("%s needs %d Players.", game.Name, game.MinPlayers))
 	case len(playing) < game.MinPlayers:
 		return Refusal(fmt.Sprintf("Pick %d Players to play.", game.MinPlayers))
-	}
-
-	for _, member := range playing {
-		if !member.Ready && (hostID == nil || member.ID != *hostID) {
-			return NotReady
-		}
 	}
 
 	return nil
@@ -83,7 +75,7 @@ func StartRoomMatch(ctx context.Context, room models.Room, player Player) error 
 		if err != nil {
 			return err
 		}
-		if err := CheckStart(game, members, playing, locked.HostID); err != nil {
+		if err := CheckStart(game, members, playing); err != nil {
 			return err
 		}
 
@@ -166,10 +158,6 @@ func ChangeSettings(ctx context.Context, room models.Room, player Player, timeLi
 		if err := model.Update(ctx, &locked, db.Values{"time_limit": timeLimit, "penalty": penalty}); err != nil {
 			return err
 		}
-		if _, err = membersOf(locked).Update(ctx, db.Values{"ready": false}); err != nil {
-			return err
-		}
-
 		return lobbyChanged(ctx, locked.ID)
 	})
 	if err != nil {
@@ -222,41 +210,14 @@ func SwitchGame(ctx context.Context, room models.Room, player Player, game games
 	return nil
 }
 
-// Who is ready and who the Host picked hold for one Match only.
+// Who the Host picked holds for one Match only.
 func clearForNextMatch(ctx context.Context, room models.Room) error {
 	if err := model.Update(ctx, &room, db.Values{"picks_open": false}); err != nil {
 		return err
 	}
-	_, err := membersOf(room).Update(ctx, db.Values{"ready": false, "picked": false})
+	_, err := membersOf(room).Update(ctx, db.Values{"picked": false})
 
 	return err
-}
-
-func SetReady(ctx context.Context, room models.Room, player Player, ready bool) error {
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		_, members, err := lockOpenRoom(ctx, room)
-		if err != nil {
-			return err
-		}
-		me, ok := player.in(members)
-		if !ok {
-			return NotInRoom
-		}
-		if err := checkNoMatchRunning(ctx, room); err != nil {
-			return err
-		}
-
-		if err := model.Update(ctx, &me, db.Values{"ready": ready}); err != nil {
-			return err
-		}
-
-		return lobbyChanged(ctx, room.ID)
-	})
-	if err != nil {
-		return fmt.Errorf("setting a Player ready: %w", err)
-	}
-
-	return nil
 }
 
 func lockOpenRoom(ctx context.Context, room models.Room) (models.Room, []models.RoomPlayer, error) {

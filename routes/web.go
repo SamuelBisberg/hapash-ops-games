@@ -29,7 +29,6 @@ import (
 	"app/handlers/roommatches"
 	"app/handlers/roompicks"
 	"app/handlers/roomplayers"
-	"app/handlers/roomready"
 	"app/handlers/rooms"
 	"app/handlers/roomsettings"
 	"app/handlers/sessions"
@@ -50,8 +49,6 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Delete("/rooms/{code}/players/{player}", roomplayers.Destroy).Name("rooms.players.destroy")
 	route.Put("/rooms/{code}/join-requests/{player}", joinrequests.Update).Name("rooms.join-requests.update")
 	route.Delete("/rooms/{code}/join-requests/{player}", joinrequests.Destroy).Name("rooms.join-requests.destroy")
-	route.Post("/rooms/{code}/ready", roomready.Store).Name("rooms.ready.store")
-	route.Delete("/rooms/{code}/ready", roomready.Destroy).Name("rooms.ready.destroy")
 	route.Put("/rooms/{code}/game", roomgames.Update).Name("rooms.game.update")
 	route.Put("/rooms/{code}/picks", roompicks.Update).Name("rooms.picks.update")
 	route.Put("/rooms/{code}/settings", roomsettings.Update).Name("rooms.settings.update")

@@ -57,17 +57,7 @@ func TestWhatAPlayerDoesKeepsTheRoomOpen(t *testing.T) {
 		"the Host removes a Player": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
 			host.Delete(playerPath(t, host, code, "Noa")).AssertValid()
 		}},
-		"a Player gets ready": {act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
-			setReady(noa, code).AssertValid()
-		}},
-		"a Player is no longer ready": {
-			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { setReady(noa, code) },
-			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
-				unsetReady(noa, code).AssertValid()
-			},
-		},
 		"the Host starts a Match": {
-			before: func(t *testing.T, host, noa *laraveltest.Client, code string) { setReady(noa, code) },
 			act: func(t *testing.T, host, noa *laraveltest.Client, code string) {
 				start(host, code).AssertValid()
 			},

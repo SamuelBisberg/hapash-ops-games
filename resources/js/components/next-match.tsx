@@ -7,12 +7,12 @@ import { Spinner } from '@/components/ui/spinner';
 interface Props {
     code: string;
     playing: boolean;
-    me: { host: boolean; ready: boolean; plays: boolean };
+    me: { host: boolean; plays: boolean };
     /** Why the Host can't start yet, or null. */
     startRefusal: string | null;
 }
 
-/** What a Player in the Lobby does about the next Match: the Host starts it, the others say they're ready. */
+/** What a Player in the Lobby does about the next Match: the Host starts it, the others wait. */
 export function NextMatch({ code, playing, me, startRefusal }: Props) {
     const { errors } = usePage().props;
 
@@ -37,14 +37,7 @@ export function NextMatch({ code, playing, me, startRefusal }: Props) {
         return <Note>You aren't picked to play the next Match, so you wait for a later one.</Note>;
     }
 
-    return (
-        <div className="flex flex-col gap-2">
-            <Action url={`/rooms/${code}/ready`} method={me.ready ? 'delete' : 'post'} outline={me.ready}>
-                {me.ready ? 'Not ready' : "I'm ready"}
-            </Action>
-            {errors.ready && <p className="text-center text-sm text-destructive">{errors.ready}</p>}
-        </div>
-    );
+    return <Note>Waiting for the Host to start the Match.</Note>;
 }
 
 function Note({ children }: { children: string }) {
@@ -57,22 +50,15 @@ function Note({ children }: { children: string }) {
 
 interface ActionProps {
     url: string;
-    method?: 'post' | 'delete';
-    outline?: boolean;
-    disabled?: boolean;
+    disabled: boolean;
     children: string;
 }
 
-function Action({ url, method = 'post', outline, disabled, children }: ActionProps) {
+function Action({ url, disabled, children }: ActionProps) {
     return (
-        <Form action={url} method={method} options={{ preserveScroll: true }}>
+        <Form action={url} method="post" options={{ preserveScroll: true }}>
             {({ processing }) => (
-                <Button
-                    type="submit"
-                    variant={outline ? 'outline' : 'default'}
-                    className="w-full"
-                    disabled={disabled || processing}
-                >
+                <Button type="submit" className="w-full" disabled={disabled || processing}>
                     {processing && <Spinner data-icon="inline-start" />}
                     {children}
                 </Button>

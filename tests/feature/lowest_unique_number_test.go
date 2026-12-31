@@ -29,11 +29,8 @@ func lowestUniqueRoom(t *testing.T) (players []*laraveltest.Client, code string)
 	return players, code
 }
 
-// startLowestUnique readies the others and has Dana start.
+// startLowestUnique has Dana start.
 func startLowestUnique(players []*laraveltest.Client, code string) {
-	for _, player := range players[1:] {
-		setReady(player, code).AssertValid()
-	}
 	start(players[0], code).AssertValid()
 }
 
@@ -105,7 +102,6 @@ func TestAMatchNeedsThreePlayers(t *testing.T) {
 		Prop[string]("room.code")
 	noa := dana.NewBrowser()
 	joinRoom(noa, code, "Noa").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	assertStartRefused(dana, code, "Lowest Unique Number needs 3 Players.")
 }

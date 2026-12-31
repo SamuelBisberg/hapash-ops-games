@@ -44,13 +44,12 @@ func TestDeletingAnAccountTakesItOutOfItsRoomsAndRenamesItThere(t *testing.T) {
 	})
 }
 
-func TestAReadyPlayerWhoDeletesTheirAccountDoesNotPlayTheNextMatch(t *testing.T) {
+func TestAPlayerWhoDeletesTheirAccountDoesNotPlayTheNextMatch(t *testing.T) {
 	client := tests.New(t)
 	code := createRoom(t, client, "Dana")
 	noa := client.NewBrowser()
 	noa.Post("/register", signup(url.Values{"name": {"Noa"}, "email": {"noa@example.com"}}))
 	joinRoom(noa, code, "").AssertValid()
-	setReady(noa, code).AssertValid()
 
 	deleteAccount(noa, `{"password":"correct-horse"}`).AssertGuest()
 
@@ -58,7 +57,6 @@ func TestAReadyPlayerWhoDeletesTheirAccountDoesNotPlayTheNextMatch(t *testing.T)
 
 	gil := client.NewBrowser()
 	joinRoom(gil, code, "Gil").AssertValid()
-	setReady(gil, code).AssertValid()
 
 	start(client, code).AssertValid()
 

@@ -323,7 +323,6 @@ func takeSeat(ctx context.Context, room models.Room, player Player, status model
 		"nickname":     player.Nickname,
 		"avatar":       player.Avatar,
 		"status":       status,
-		"ready":        false,
 		"picked":       false,
 		"joined_at":    date.Now(ctx),
 		"last_seen_at": date.Now(ctx),
