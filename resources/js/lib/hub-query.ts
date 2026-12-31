@@ -1,6 +1,7 @@
+import type { Page } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 
-import type { HubQuery } from '@/types/games';
+import type { HubGames, HubQuery } from '@/types/games';
 
 /** The search and filters as they are when a Player hasn't asked for anything. */
 export const unfiltered: Pick<HubQuery, 'q' | 'type' | 'players_from' | 'players_to' | 'length' | 'favorites'> = {
@@ -21,7 +22,7 @@ export function isNarrowed(query: HubQuery) {
     return query.q !== '' || activeFilters(query) > 0;
 }
 
-/** Lists the Hub's Games anew, keeping the query in the address. Defaults are left out of it. */
+/** Lists the Hub's Games anew from the first page, keeping the query in the address. Defaults are left out of it. */
 export function askHub(query: HubQuery) {
     const asked = { ...query, q: query.q.trim() };
 
@@ -30,8 +31,22 @@ export function askHub(query: HubQuery) {
         .optimistic<{ query: HubQuery }>(() => ({ query: asked }))
         .get('/', Object.fromEntries(Object.entries(asked).filter(([, value]) => Boolean(value))), {
             only: ['games', 'query'],
+            // Without this the new Games would be added after those already loaded.
+            reset: ['games'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
+}
+
+/**
+ * To call once a Favorite is removed. With "Favorites only" on, the Games after it move up a
+ * place, so the next page would pass over one: the last page loaded is fetched again to get it.
+ */
+export function fillFavoritesGap(page: Page) {
+    const { query, games } = page.props as { query?: HubQuery; games?: HubGames };
+
+    if (query?.favorites && games?.next_page_url) {
+        router.reload({ only: ['games'], data: { page: games.current_page }, preserveUrl: true });
+    }
 }

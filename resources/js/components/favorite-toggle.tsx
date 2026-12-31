@@ -12,6 +12,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Toggle } from '@/components/ui/toggle';
+import { fillFavoritesGap } from '@/lib/hub-query';
 import type { HubGame } from '@/types/games';
 
 /** The heart on a Game's card. A Guest who presses it is invited to have an Account. */
@@ -19,7 +20,7 @@ export function FavoriteToggle({ game, favorite }: { game: HubGame; favorite: bo
     const { user } = usePage().props.auth;
     const [inviting, setInviting] = useState(false);
 
-    // Only the Favorites are asked for again, so the Games on screen stay as they are.
+    // Only the Favorites are asked for again, so the Games loaded stay as they are.
     const change = (add: boolean) => {
         const url = `/favorites/${game.id}`;
         const options = { only: ['favorites'], preserveScroll: true, async: true };
@@ -30,7 +31,7 @@ export function FavoriteToggle({ game, favorite }: { game: HubGame; favorite: bo
         if (add) {
             visit.post(url, {}, options);
         } else {
-            visit.delete(url, options);
+            visit.delete(url, { ...options, onSuccess: fillFavoritesGap });
         }
     };
 

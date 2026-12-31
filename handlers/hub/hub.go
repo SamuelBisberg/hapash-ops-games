@@ -1,6 +1,8 @@
 package hub
 
 import (
+	"context"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -52,13 +54,11 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	games, err := actions.HubGames(r, query, favorites)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	return inertia.Render("Hub", inertia.Props{
-		"games":     games,
+		// A page fetched again, to fill the gap a removed Favorite leaves, adds only what is new.
+		"games": inertia.Scroll(func(ctx context.Context) (any, error) {
+			return actions.HubGames(ctx, query, favorites, r.Page(actions.HubPageSize))
+		}).MatchOn("data.id"),
 		"query":     query,
 		"favorites": favorites,
 		"nickname":  player.Nickname,

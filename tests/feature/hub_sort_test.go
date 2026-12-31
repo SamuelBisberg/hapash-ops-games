@@ -84,7 +84,7 @@ func TestEverySortListsPlayableGamesFirst(t *testing.T) {
 	})
 
 	for _, sort := range []string{"", "newest", "recent"} {
-		games := client.Get("/?sort=" + sort).Prop[[]map[string]any]("games")
+		games := hubGames(client, "/?sort="+sort)
 		if first := games[0]["id"]; first == "chess" {
 			t.Errorf("sort %q: want a playable Game first, got %v", sort, first)
 		}

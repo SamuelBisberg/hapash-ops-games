@@ -54,7 +54,7 @@ func TestAGameThatRequiresSocketsIsLeftOffWhileTheyAreOff(t *testing.T) {
 func TestAGameThatRequiresSocketsIsListedWhileTheyAreOn(t *testing.T) {
 	client := withASocketGame(t, seededGames(t, socketsSwitchedOn()))
 
-	listed := client.Get("/").Prop[[]map[string]any]("games")
+	listed := hubGames(client, "/")
 	if !slices.ContainsFunc(listed, func(game map[string]any) bool { return game["id"] == "made-up" }) {
 		t.Errorf("want the made-up Game listed, got %v", listed)
 	}
