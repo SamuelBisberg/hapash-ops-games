@@ -5,7 +5,14 @@ import AppLayout from '@/layouts/app-layout';
 import type { HubGame } from '@/types/games';
 import type { LiveMatch } from '@/types/live';
 
-export default function Hub({ games, live }: { games: HubGame[]; live: LiveMatch[] }) {
+interface Props {
+    games: HubGame[];
+    /** The IDs of this Player's Favorites. */
+    favorites: string[];
+    live: LiveMatch[];
+}
+
+export default function Hub({ games, favorites, live }: Props) {
     const showLive = useLiveNowShown();
 
     return (
@@ -14,7 +21,7 @@ export default function Hub({ games, live }: { games: HubGame[]; live: LiveMatch
             <ul aria-label="Games" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {games.map((game) => (
                     <li key={game.id} className="grid">
-                        <GameCard game={game} />
+                        <GameCard game={game} favorite={favorites.includes(game.id)} />
                     </li>
                 ))}
             </ul>

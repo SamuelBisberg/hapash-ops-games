@@ -46,11 +46,17 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	favorites, err := actions.Favorites(r, models.CurrentUser(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Hub", inertia.Props{
-		"games":    games,
-		"nickname": player.Nickname,
-		"live":     live,
-		"results":  finished,
+		"games":     games,
+		"favorites": favorites,
+		"nickname":  player.Nickname,
+		"live":      live,
+		"results":   finished,
 	})
 }
 
