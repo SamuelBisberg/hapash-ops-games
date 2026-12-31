@@ -27,4 +27,6 @@ export interface HubQuery {
     players: number;
     /** The most minutes a Match may last, or 0 for any length. */
     length: number;
+    /** Empty for Popular. */
+    sort: '' | 'newest' | 'recent';
 }

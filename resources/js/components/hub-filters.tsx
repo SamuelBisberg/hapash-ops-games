@@ -14,6 +14,7 @@ import {
     DrawerTrigger,
 } from '@/components/ui/drawer';
 import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { activeFilters, askHub, isNarrowed, unfiltered } from '@/lib/hub-query';
@@ -34,6 +35,13 @@ const lengths = [
     { value: '0', label: 'Any' },
     { value: '2', label: 'Up to 2 min' },
     { value: '5', label: 'Up to 5 min' },
+];
+
+// A Select's item can't have an empty value, so Popular is named here and sent as ''.
+const sorts = [
+    { value: 'popular', label: 'Popular' },
+    { value: 'newest', label: 'Newest' },
+    { value: 'recent', label: 'Recently played' },
 ];
 
 /** The row under the app bar, with the filters closed until they are asked for. */
@@ -65,6 +73,7 @@ export function HubFilters({ query }: { query: HubQuery }) {
             <Drawer>
                 <div className="flex flex-wrap items-center gap-2">
                     <DrawerTrigger asChild>{button}</DrawerTrigger>
+                    <SortSelect query={query} />
                     {reset}
                 </div>
                 <DrawerContent>
@@ -90,12 +99,35 @@ export function HubFilters({ query }: { query: HubQuery }) {
         <Collapsible className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
                 <CollapsibleTrigger asChild>{button}</CollapsibleTrigger>
+                <SortSelect query={query} />
                 {reset}
             </div>
             <CollapsibleContent>
                 <Choices query={query} />
             </CollapsibleContent>
         </Collapsible>
+    );
+}
+
+function SortSelect({ query }: { query: HubQuery }) {
+    return (
+        <Select
+            value={query.sort || 'popular'}
+            onValueChange={(value) => askHub({ ...query, sort: value === 'newest' || value === 'recent' ? value : '' })}
+        >
+            <SelectTrigger aria-label="Sort">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+                <SelectGroup>
+                    {sorts.map((sort) => (
+                        <SelectItem key={sort.value} value={sort.value}>
+                            {sort.label}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
+            </SelectContent>
+        </Select>
     );
 }
 

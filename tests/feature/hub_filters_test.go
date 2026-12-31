@@ -64,13 +64,13 @@ func TestUnknownFilterValuesFallBackToTheDefaults(t *testing.T) {
 	} {
 		assertListed(t, client, unknown, everything...)
 		client.Get("/?"+unknown).AssertProp("query", map[string]any{
-			"q": "", "type": "", "players": 0, "length": 0,
+			"q": "", "type": "", "players": 0, "length": 0, "sort": "",
 		})
 	}
 }
 
 func TestTheHubHandsBackTheFiltersItListedBy(t *testing.T) {
 	seededGames(t).Get("/?type=multiplayer&players=15&length=5").AssertOK().AssertProp("query", map[string]any{
-		"q": "", "type": "multiplayer", "players": 15, "length": 5,
+		"q": "", "type": "multiplayer", "players": 15, "length": 5, "sort": "",
 	})
 }

@@ -25,6 +25,16 @@ type HubGame struct {
 	PictureURL *string `json:"picture_url"`
 }
 
+// HubSort is the order of the Hub's list. The playable Games come first in each.
+type HubSort string
+
+const (
+	// Popular is the default, so it is left empty and out of the address.
+	Popular        HubSort = ""
+	Newest         HubSort = "newest"
+	RecentlyPlayed HubSort = "recent"
+)
+
 // HubQuery is what a Player asks of the Hub's list, as its query string holds it.
 type HubQuery struct {
 	// Q is what was typed in the search, matched against names and descriptions.
@@ -35,9 +45,11 @@ type HubQuery struct {
 	Players int `json:"players"`
 	// Length keeps only the Games that last up to that many minutes, or is 0 for any length.
 	Length int `json:"length"`
+	// Sort is the order the Games are listed in.
+	Sort HubSort `json:"sort"`
 }
 
-// Normalized trims the search and puts the default in place of any value a filter doesn't offer.
+// Normalized trims the search and puts the default in place of any value the Hub doesn't offer.
 func (q HubQuery) Normalized() HubQuery {
 	q.Q = strings.TrimSpace(q.Q)
 	if q.Type != games.SinglePlayer && q.Type != games.Multiplayer {
@@ -49,13 +61,16 @@ func (q HubQuery) Normalized() HubQuery {
 	if q.Length != 2 && q.Length != 5 {
 		q.Length = 0
 	}
+	if q.Sort != Newest && q.Sort != RecentlyPlayed {
+		q.Sort = Popular
+	}
 
 	return q
 }
 
 // HubGames lists the Games for the Hub that the query asks for, the playable ones first.
 func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
-	query := search.Query[models.Game](asked.Q).OrderByDesc("playable").OrderBy("id")
+	query := sorted(search.Query[models.Game](asked.Q).OrderByDesc("playable"), asked.Sort)
 	if !services.From(ctx).Sockets {
 		query = query.WhereEq("requires_sockets", false)
 	}
@@ -88,6 +103,19 @@ func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
 	}
 
 	return listed, nil
+}
+
+// sorted orders the Games, those that tie by ID so that each keeps its place.
+func sorted(query *search.Builder[models.Game], by HubSort) *search.Builder[models.Game] {
+	switch by {
+	case Newest:
+		// Games added together keep their place, the later one first.
+		return query.OrderByDesc("created_at").OrderByDesc("id")
+	case RecentlyPlayed:
+		return query.OrderByDesc("ever_played").OrderByDesc("last_played_at").OrderBy("id")
+	default:
+		return query.OrderByDesc("times_played").OrderBy("id")
+	}
 }
 
 // gamePictures maps the Games that have a picture to its URL, by the Game's ID.

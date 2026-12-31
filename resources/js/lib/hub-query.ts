@@ -3,7 +3,12 @@ import { router } from '@inertiajs/react';
 import type { HubQuery } from '@/types/games';
 
 /** The search and filters as they are when a Player hasn't asked for anything. */
-export const unfiltered: HubQuery = { q: '', type: '', players: 0, length: 0 };
+export const unfiltered: Pick<HubQuery, 'q' | 'type' | 'players' | 'length'> = {
+    q: '',
+    type: '',
+    players: 0,
+    length: 0,
+};
 
 export function activeFilters({ type, players, length }: HubQuery) {
     return [type, players, length].filter(Boolean).length;

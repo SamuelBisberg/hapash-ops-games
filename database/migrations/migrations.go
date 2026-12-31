@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "2026_12_31_000001_create_avatars_table", Run: createAvatarsTable},
 	{Name: "2026_12_31_000002_create_games_table", Run: createGamesTable},
 	{Name: "2026_12_31_000003_create_favorites_table", Run: createFavoritesTable},
+	{Name: "2026_12_31_000004_add_ever_played_to_games_table", Run: addEverPlayedToGamesTable},
 }
