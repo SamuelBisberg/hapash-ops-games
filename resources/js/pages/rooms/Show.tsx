@@ -1,0 +1,179 @@
+import { CheckIcon, CopyIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
+
+import { JoinRequests } from '@/components/join-requests';
+import { LeaveRoomButton } from '@/components/leave-room-button';
+import { ListingSwitch } from '@/components/listing-switch';
+import { type LowestUniqueNumberBoard, LowestUniqueNumberMatch } from '@/components/lowest-unique-number-match';
+import { MatchSettings } from '@/components/match-settings';
+import { NextMatch } from '@/components/next-match';
+import { Newcomers } from '@/components/newcomers';
+import { PlayerPicker } from '@/components/player-picker';
+import { RoomPlayers } from '@/components/room-players';
+import { type TicTacToeBoard, TicTacToeMatch } from '@/components/tic-tac-toe-match';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { useUpdates } from '@/hooks/use-updates';
+import AppLayout from '@/layouts/app-layout';
+import type { Game } from '@/types/games';
+import type { Penalty, RoomMatch, RoomPlayer } from '@/types/rooms';
+
+type AnyMatch =
+    | (RoomMatch<TicTacToeBoard> & { game: 'tic-tac-toe' })
+    | (RoomMatch<LowestUniqueNumberBoard> & { game: 'lowest-unique-number' });
+
+interface Room {
+    channel: string;
+    code: string;
+    link: string;
+    game: Game;
+    capacity: number;
+    players: RoomPlayer[];
+    /** The seconds each Turn or Round gets, and what running out of them costs. */
+    time_limit: number;
+    penalty: Penalty;
+    time_limits: number[];
+    /** The Join Requests, which only the Host is sent. */
+    requests: { id: number; nickname: string }[];
+    playing: boolean;
+    /** The latest Match, to those who played in it. */
+    match: AnyMatch | null;
+    /** Why the Host can't start yet, or null. */
+    start_refusal: string | null;
+    listed: boolean;
+    /** What the Host can switch the Room to, or null for anyone else and during a Match. */
+    games: Game[] | null;
+}
+
+export default function Show({ room }: { room: Room }) {
+    // Keeps checking in from a background tab, so that the Player still counts as there.
+    useUpdates(room.channel, { only: ['room'] }, 1500);
+    // A result stays up until the Player goes back to the Lobby.
+    const [seen, setSeen] = useState<number>();
+    const me = room.players.find((player) => player.you);
+
+    if (room.match && room.match.id !== seen) {
+        const { match } = room;
+        const { board, out } = played(room.code, match, () => setSeen(match.id));
+
+        // Below the board, so that a request arriving doesn't move what is pressed.
+        return (
+            <>
+                {board}
+                <JoinRequests code={room.code} requests={room.requests} className="mx-auto w-full max-w-xs" />
+                {me?.host && !match.finished ? (
+                    <RoomPlayers
+                        code={room.code}
+                        players={room.players}
+                        capacity={room.capacity}
+                        playing={room.playing}
+                        host
+                        size="sm"
+                        className="mx-auto w-full max-w-xs"
+                    />
+                ) : (
+                    <Newcomers players={room.players} />
+                )}
+                {me && !match.finished && (
+                    <div className="flex flex-col items-center gap-1">
+                        <LeaveRoomButton code={room.code} playerId={me.id} />
+                        {!out && <p className="text-sm text-muted-foreground">Leaving now loses the Match.</p>}
+                    </div>
+                )}
+            </>
+        );
+    }
+
+    return (
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>{room.game.name}</CardTitle>
+                    <CardDescription>Share the code or the link to fill the Room.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                    <p className="text-center font-mono text-4xl font-semibold tracking-widest">
+                        <span className="sr-only">Room code </span>
+                        {room.code}
+                    </p>
+                    <InviteLink link={room.link} />
+                    <ListingSwitch code={room.code} listed={room.listed} editable={Boolean(me?.host)} />
+                </CardContent>
+            </Card>
+            <JoinRequests code={room.code} requests={room.requests} />
+            <RoomPlayers
+                code={room.code}
+                players={room.players}
+                capacity={room.capacity}
+                playing={room.playing}
+                host={Boolean(me?.host)}
+            />
+            <MatchSettings
+                code={room.code}
+                game={room.game.id}
+                games={room.games}
+                timeLimit={room.time_limit}
+                timeLimits={room.time_limits}
+                penalty={room.penalty}
+                editable={Boolean(me?.host) && !room.playing}
+            />
+            {me?.host && !room.playing && room.players.length > room.game.max_players && (
+                <PlayerPicker code={room.code} game={room.game} players={room.players} />
+            )}
+            {me && <NextMatch code={room.code} playing={room.playing} me={me} startRefusal={room.start_refusal} />}
+            {me && <LeaveRoomButton code={room.code} playerId={me.id} />}
+        </div>
+    );
+}
+
+/** `out` is true when leaving would lose nothing more, as you are out of the Match already. */
+function played(code: string, match: AnyMatch, onLeaveResult: () => void) {
+    if (match.game === 'lowest-unique-number') {
+        const me = match.players.find((player) => player.you);
+
+        return {
+            board: <LowestUniqueNumberMatch code={code} match={match} onLeaveResult={onLeaveResult} />,
+            out: match.board.seats.some((seat) => seat.out && seat.seat === me?.seat),
+        };
+    }
+
+    return { board: <TicTacToeMatch code={code} match={match} onLeaveResult={onLeaveResult} />, out: false };
+}
+
+function InviteLink({ link }: { link: string }) {
+    const input = useRef<HTMLInputElement>(null);
+    const [copied, setCopied] = useState(false);
+
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+        } catch {
+            // Browsers only offer the clipboard over HTTPS, so leave the link ready to copy by hand.
+            input.current?.select();
+        }
+    };
+
+    return (
+        <Field>
+            <FieldLabel htmlFor="room-link">Link</FieldLabel>
+            <InputGroup>
+                <InputGroupInput
+                    ref={input}
+                    id="room-link"
+                    value={link}
+                    readOnly
+                    onFocus={(event) => event.target.select()}
+                />
+                <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={copy} aria-label={copied ? 'Copied' : 'Copy link'}>
+                        {copied ? <CheckIcon /> : <CopyIcon />}
+                    </InputGroupButton>
+                </InputGroupAddon>
+            </InputGroup>
+        </Field>
+    );
+}
+
+Show.layout = AppLayout;

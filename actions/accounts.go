@@ -1,4 +1,4 @@
-// Package actions holds what the app does to Accounts that is more than one query.
+// Package actions holds what the app does that is more than one query.
 package actions
 
 import (
@@ -61,6 +61,75 @@ func LogInFromProvider(r *web.Request, user *models.User) error {
 	}
 
 	return nil
+}
+
+// DeleteAccount deletes the Account. Its records are kept, but no longer say whose they were.
+func DeleteAccount(ctx context.Context, user *models.User) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		// Locked first, so no record of this Account is made while they are renamed...
+		_, err := models.AsLoaded(user).LockForUpdate().First(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		// Listed before the records are unlinked: the Rooms in use that show them.
+		rooms, err := roomsOf(ctx, user.ID)
+		if err != nil {
+			return err
+		}
+
+		// Renamed before the delete, which unlinks them...
+		_, err = model.Query[models.MatchPlayer]().
+			WhereEq("user_id", user.ID).
+			Update(ctx, db.Values{"user_id": nil, "nickname": models.DeletedPlayer})
+		if err != nil {
+			return err
+		}
+
+		// Out of their Rooms too, each of which passes the Host role on when next looked at...
+		_, err = model.Query[models.RoomPlayer]().
+			WhereEq("user_id", user.ID).
+			WhereIn("status", inOrWaiting).
+			Update(ctx, db.Values{"status": models.RoomLeft})
+		if err != nil {
+			return err
+		}
+		_, err = model.Query[models.RoomPlayer]().
+			WhereEq("user_id", user.ID).
+			Update(ctx, db.Values{"user_id": nil, "nickname": models.DeletedPlayer})
+		if err != nil {
+			return err
+		}
+
+		if _, err = models.AsLoaded(user).Delete(ctx); err != nil {
+			return err
+		}
+
+		for _, room := range rooms {
+			if err := roomChanged(ctx, room.ID); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("deleting an Account: %w", err)
+	}
+
+	return nil
+}
+
+// roomsOf lists the Rooms still in use that the Account has a place in, or had one.
+func roomsOf(ctx context.Context, userID int64) ([]models.Room, error) {
+	return model.Query[models.Room]().
+		WhereNull("closed_at").
+		Where("last_activity_at", ">", date.Now(ctx).Add(-closesAfter)).
+		WhereRaw("exists (select 1 from room_players where room_players.room_id = rooms.id and room_players.user_id = ?)", userID).
+		Get(ctx)
 }
 
 // ResetPassword sets a new password from a reset link. Following the link proves the

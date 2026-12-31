@@ -1,0 +1,176 @@
+package actions
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+// A browser checks in every second or two, but its timers may be slowed to once a
+// minute in a background tab.
+const goneAfter = 2 * time.Minute
+
+const closesAfter = time.Hour
+
+// bringUpToDate applies what has fallen due in a Room since it was last looked at.
+// Nothing runs on a timer, so this comes before a Room is read or changed. It commits
+// on its own, so that it stays applied when what follows is refused.
+func bringUpToDate(ctx context.Context, room *models.Room) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		locked, err := lockRoom(ctx, room.ID)
+		if err != nil {
+			return err
+		}
+		*room = locked
+		if room.ClosedAt != nil {
+			return nil
+		}
+
+		now := date.Now(ctx)
+		silent := model.Query[models.RoomPlayer]().
+			WhereEq("room_id", room.ID).
+			WhereIn("status", inOrWaiting).
+			Where("last_seen_at", "<=", now.Add(-goneAfter))
+		if err := takeOut(ctx, room, silent, models.RoomLeft); err != nil {
+			return err
+		}
+
+		// Closed only afterwards, so that no Match is left running in a closed Room.
+		if now.Sub(room.LastActivityAt) >= closesAfter {
+			if err := model.Update(ctx, room, db.Values{"closed_at": now}); err != nil {
+				return err
+			}
+
+			return roomChanged(ctx, room.ID)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("bringing a Room up to date: %w", err)
+	}
+
+	return nil
+}
+
+func checkIn(ctx context.Context, room models.Room, player Player) (models.RoomPlayerStatus, error) {
+	place, err := placeOf(room, player).WhereIn("status", inOrWaiting).First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err == nil {
+		err = model.Update(ctx, &place, db.Values{"last_seen_at": date.Now(ctx)})
+	}
+	if err != nil {
+		return "", fmt.Errorf("checking a Player in: %w", err)
+	}
+
+	return place.Status, nil
+}
+
+func noteActivity(ctx context.Context, room *models.Room) error {
+	if err := model.Update(ctx, room, db.Values{"last_activity_at": date.Now(ctx)}); err != nil {
+		return fmt.Errorf("noting what a Player did in a Room: %w", err)
+	}
+
+	return nil
+}
+
+// LeaveRoom also drops a Join Request.
+func LeaveRoom(ctx context.Context, room models.Room, player Player) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		locked, err := lockRoom(ctx, room.ID)
+		if err != nil {
+			return err
+		}
+
+		return takeOut(ctx, &locked, placeOf(locked, player).WhereIn("status", inOrWaiting), models.RoomLeft)
+	})
+	if err != nil {
+		return fmt.Errorf("leaving a Room: %w", err)
+	}
+
+	return nil
+}
+
+func RemoveFromRoom(ctx context.Context, room models.Room, host Player, placeID int64) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		locked, _, err := lockForHost(ctx, room, host, HostRemoves)
+		if err != nil {
+			return err
+		}
+
+		place := model.Query[models.RoomPlayer]().WhereEq("room_id", locked.ID).WhereEq("id", placeID)
+
+		return takeOut(ctx, &locked, place, models.RoomRemoved)
+	})
+	if err != nil {
+		return fmt.Errorf("removing a Player from a Room: %w", err)
+	}
+
+	return nil
+}
+
+func refuseRemoved(ctx context.Context, room models.Room, player Player) error {
+	removed, err := placeOf(room, player).WhereEq("status", models.RoomRemoved).Exists(ctx)
+	if err != nil {
+		return fmt.Errorf("looking for a removed Player: %w", err)
+	}
+	if removed {
+		return RemovedPlayer
+	}
+
+	return nil
+}
+
+// The Room must be locked. The Host role and the running Match follow from who is left.
+func takeOut(ctx context.Context, room *models.Room, which *model.Builder[models.RoomPlayer], status models.RoomPlayerStatus) error {
+	taken, err := which.Update(ctx, db.Values{"status": status})
+	if err != nil {
+		return err
+	}
+
+	handedOn, err := passOnHost(ctx, room)
+	if err != nil {
+		return err
+	}
+
+	played, err := settleMatch(ctx, *room)
+	if err != nil || taken == 0 && !handedOn && !played {
+		return err
+	}
+
+	return roomChanged(ctx, room.ID)
+}
+
+// An empty Room keeps its last Host until someone comes in, as the Join Requests to it lapse.
+func passOnHost(ctx context.Context, room *models.Room) (changed bool, err error) {
+	present, err := RoomPlayers(ctx, *room)
+	if err != nil {
+		return false, err
+	}
+	if len(present) == 0 {
+		return lapseRequests(ctx, *room)
+	}
+	if slices.ContainsFunc(present, room.HostedBy) {
+		return false, nil
+	}
+
+	return true, model.Update(ctx, room, db.Values{"host_id": present[0].ID})
+}
+
+// placeOf finds the Player's row in room, whatever its status.
+func placeOf(room models.Room, player Player) *model.Builder[models.RoomPlayer] {
+	column, value := player.Column()
+
+	return model.Query[models.RoomPlayer]().WhereEq("room_id", room.ID).WhereEq(column, value)
+}

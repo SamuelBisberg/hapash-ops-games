@@ -21,6 +21,7 @@ import (
 	"app/services"
 	"app/support/brand"
 	"app/support/signin"
+	"app/support/sockets"
 )
 
 func Options() laravel.Options {
@@ -62,14 +63,33 @@ func Options() laravel.Options {
 func configure(cfg *config.Config, env *config.Env) {
 	cfg.App.Name = brand.App.Name
 	signin.Configure(cfg, env)
+	sockets.Configure(cfg)
 }
 
 func share(r *web.Request) (inertia.Props, error) {
 	user := models.CurrentUser(r)
 
+	server, err := socketServer(r)
+	if err != nil {
+		return nil, err
+	}
+
 	return inertia.Props{
 		"brand":  brand.App,
 		"status": r.Session().Get("status"),
 		"auth":   inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
+		// The browser connects only when it is told where to.
+		"sockets": server,
 	}, nil
+}
+
+// socketServer is where the browser hears of changes, or nil while sockets are off.
+func socketServer(r *web.Request) (*sockets.Server, error) {
+	if !services.From(r).Sockets {
+		return nil, nil
+	}
+
+	server, err := sockets.PublicServer(config.From(r))
+
+	return &server, err
 }

@@ -26,6 +26,12 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"SMS_SENDER":           "log",
 			"WORKFLOW_STORE":       "memory",
 
+			// Sockets start off, whatever the developer's .env says...
+			"SOCKETS_ENABLED":   "false",
+			"REVERB_APP_ID":     "",
+			"REVERB_APP_KEY":    "",
+			"REVERB_APP_SECRET": "",
+
 			// Every social provider starts off, whatever the developer's .env says...
 			"SOCIAL_GOOGLE_ENABLED":      "false",
 			"SOCIAL_GOOGLE_CLIENT_ID":    "",
@@ -41,5 +47,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		laraveltest.RefreshDatabase,
 	}, with...)
 
-	return laraveltest.New(t, bootstrap.Options(), with...)
+	// The clock stands still until a test moves it, as a machine's own clock may step
+	// backwards and reorder what happened...
+	return laraveltest.New(t, bootstrap.Options(), with...).Freeze()
 }
