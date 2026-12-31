@@ -14,7 +14,6 @@ import (
 	"app/handlers/rooms"
 	"app/models"
 	"app/rules"
-	"app/services"
 	"app/support/guest"
 )
 
@@ -85,7 +84,10 @@ func Show(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		game, _ := services.From(r).Games.Find(room.GameID)
+		game, err := actions.NamedGame(r, room.GameID)
+		if err != nil {
+			return web.Fail(err)
+		}
 
 		return rooms.Waiting(room, game, place, inertia.Props{"room": room.ID})
 	case models.RoomDeclined:

@@ -69,9 +69,14 @@ func liveNow(r *web.Request, player actions.Player) ([]liveMatch, error) {
 		return nil, err
 	}
 
+	catalog, err := actions.AsNamed(r, services.From(r).Games)
+	if err != nil {
+		return nil, err
+	}
+
 	listed := []liveMatch{}
 	for _, live := range running {
-		game, _ := services.From(r).Games.Find(live.Match.GameID)
+		game, _ := catalog.Find(live.Match.GameID)
 		entry := liveMatch{
 			Room:     live.Room.ID,
 			Game:     game.Name,
