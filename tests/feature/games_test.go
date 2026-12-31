@@ -40,12 +40,17 @@ var theFiveGames = []map[string]any{
 	listed("chess", "Chess", "multiplayer", 2, 2, 0, false),
 }
 
+// hubGames is the page of Games the Hub lists at the path.
+func hubGames(client *laraveltest.Client, path string) []map[string]any {
+	return client.Get(path).AssertInertia("Hub").Prop[[]map[string]any]("games.data")
+}
+
 // assertGames checks the Hub's list, apart from what is written and drawn for a card,
 // which every seeded Game has to have.
 func assertGames(t *testing.T, client *laraveltest.Client, want []map[string]any) {
 	t.Helper()
 
-	games := client.Get("/").AssertInertia("Hub").Prop[[]map[string]any]("games")
+	games := hubGames(client, "/")
 	for _, game := range games {
 		id, _ := game["id"].(string)
 		if description, _ := game["description"].(string); description == "" {
@@ -103,7 +108,7 @@ var theAnnouncedGame = map[string]any{
 func TestAGameAddedOnlyToTheTableIsListedWithoutAPicture(t *testing.T) {
 	client := announce(t, tests.New(t))
 
-	client.Get("/").AssertOK().AssertProp("games", []map[string]any{theAnnouncedGame})
+	client.Get("/").AssertOK().AssertProp("games.data", []map[string]any{theAnnouncedGame})
 }
 
 func TestSeedingAgainKeepsWhatTheTableOwnsAndRestoresWhatCodeOwns(t *testing.T) {

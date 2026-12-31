@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { Spinner } from '@/components/ui/spinner';
+import { fillFavoritesGap } from '@/lib/hub-query';
 import type { FavoriteGame } from '@/types/games';
 
 export function FavoritesSection() {
@@ -71,5 +72,6 @@ function remove({ id }: FavoriteGame) {
             only: ['favorites', 'favorite_games'],
             preserveScroll: true,
             async: true,
+            onSuccess: fillFavoritesGap,
         });
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/spatie/laravel-medialibrary-go"
 	"go.laravel.com/model"
+	"go.laravel.com/pagination"
 	"go.laravel.com/search"
 
 	"app/models"
@@ -15,8 +16,12 @@ import (
 	"app/support/games"
 )
 
-// mostPlayers is the highest number of Players the Hub filters by.
-const mostPlayers = 15
+const (
+	// mostPlayers is the highest number of Players the Hub filters by.
+	mostPlayers = 15
+	// HubPageSize is how many Games the Hub loads at a time.
+	HubPageSize = 12
+)
 
 // HubGame is a Game as its card on the Hub shows it.
 type HubGame struct {
@@ -72,9 +77,11 @@ func (q HubQuery) Normalized(account bool) HubQuery {
 	return q
 }
 
-// HubGames lists the Games for the Hub that the query asks for, the playable ones first.
-// favorites are the Player's, for a query that asks for only those.
-func HubGames(ctx context.Context, asked HubQuery, favorites []games.ID) ([]HubGame, error) {
+// HubGames is one page of the Games for the Hub that the query asks for, the playable ones
+// first. favorites are the Player's, for a query that asks for only those.
+func HubGames(
+	ctx context.Context, asked HubQuery, favorites []games.ID, page pagination.Page,
+) (*pagination.SimplePaginator[HubGame], error) {
 	query := sorted(search.Query[models.Game](asked.Q).OrderByDesc("playable"), asked.Sort)
 	if !services.From(ctx).Sockets {
 		query = query.WhereEq("requires_sockets", false)
@@ -92,25 +99,23 @@ func HubGames(ctx context.Context, asked HubQuery, favorites []games.ID) ([]HubG
 	if asked.Favorites {
 		query = query.WhereIn("game_id", favorites)
 	}
-	found, err := query.Get(ctx)
+	found, err := query.SimplePaginate(ctx, page)
 	if err != nil {
 		return nil, fmt.Errorf("listing the Games: %w", err)
 	}
-	pictures, err := gamePictures(ctx, found)
+	pictures, err := gamePictures(ctx, found.Items())
 	if err != nil {
 		return nil, err
 	}
 
-	listed := []HubGame{}
-	for _, game := range found {
+	return found.Map(func(game models.Game) HubGame {
 		entry := HubGame{Game: game}
 		if url, ok := pictures[strconv.FormatInt(game.ID, 10)]; ok {
 			entry.PictureURL = &url
 		}
-		listed = append(listed, entry)
-	}
 
-	return listed, nil
+		return entry
+	}), nil
 }
 
 // sorted orders the Games, those that tie by ID so that each keeps its place.

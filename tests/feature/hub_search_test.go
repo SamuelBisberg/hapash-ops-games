@@ -12,7 +12,7 @@ import (
 func found(t *testing.T, client *laraveltest.Client, search string) []string {
 	t.Helper()
 
-	games := client.Get("/?q=" + url.QueryEscape(search)).AssertInertia("Hub").Prop[[]map[string]any]("games")
+	games := hubGames(client, "/?q="+url.QueryEscape(search))
 	ids := []string{}
 	for _, game := range games {
 		id, _ := game["id"].(string)

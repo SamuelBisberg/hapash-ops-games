@@ -11,7 +11,7 @@ import (
 func assertListed(t *testing.T, client *laraveltest.Client, query string, want ...string) {
 	t.Helper()
 
-	games := client.Get("/?" + query).AssertInertia("Hub").Prop[[]map[string]any]("games")
+	games := hubGames(client, "/?"+query)
 	ids := []string{}
 	for _, game := range games {
 		id, _ := game["id"].(string)

@@ -18,6 +18,15 @@ export interface HubGame extends Game {
     picture_url: string | null;
 }
 
+/** The Games loaded on the Hub: those of every page asked for so far. */
+export interface HubGames {
+    data: HubGame[];
+    /** The page asked for last. */
+    current_page: number;
+    /** Null when no page follows that one. */
+    next_page_url: string | null;
+}
+
 /** A Favorite as Settings lists it. */
 export interface FavoriteGame {
     id: string;
