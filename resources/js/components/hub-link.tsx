@@ -7,10 +7,7 @@ export function HubLink() {
     return (
         <Button asChild variant="ghost" className="self-center">
             <Link href="/">
-                <HouseIcon
-                    data-icon="inline-start"
-                    className="motion-safe:transition-transform motion-safe:group-hover/button:-translate-y-0.5"
-                />
+                <HouseIcon data-icon="inline-start" />
                 Back to the Hub
             </Link>
         </Button>

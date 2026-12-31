@@ -13,6 +13,8 @@ export interface Game {
 export interface HubGame extends Game {
     description: string;
     requires_sockets: boolean;
+    /** Matches ever started, by anyone. */
+    times_played: number;
     /** Null for a Game with no picture. */
     picture_url: string | null;
 }

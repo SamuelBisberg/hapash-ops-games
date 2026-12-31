@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ClockIcon, Gamepad2Icon, PlayIcon, RadioIcon, UserIcon, UsersIcon } from 'lucide-react';
+import { ClockIcon, Gamepad2Icon, PlayIcon, RadioIcon, SwordsIcon, UserIcon, UsersIcon } from 'lucide-react';
 
 import { CreateRoomButton } from '@/components/create-room-button';
 import { FavoriteToggle } from '@/components/favorite-toggle';
@@ -49,6 +49,12 @@ export function GameCard({ game, favorite }: { game: HubGame; favorite: boolean 
                         {game.minutes} min
                     </Badge>
                 )}
+                {game.playable && (
+                    <Badge variant="secondary">
+                        <SwordsIcon data-icon="inline-start" />
+                        {game.times_played} {game.times_played === 1 ? 'match' : 'matches'} played
+                    </Badge>
+                )}
                 {game.requires_sockets && (
                     <Badge variant="secondary">
                         <RadioIcon data-icon="inline-start" />
@@ -63,10 +69,7 @@ export function GameCard({ game, favorite }: { game: HubGame; favorite: boolean 
                     ) : (
                         <Button asChild>
                             <Link href={`/${game.id}`}>
-                                <PlayIcon
-                                    data-icon="inline-start"
-                                    className="motion-safe:transition-transform motion-safe:group-hover/button:translate-x-0.5 motion-safe:group-hover/button:scale-125"
-                                />
+                                <PlayIcon data-icon="inline-start" />
                                 Play
                             </Link>
                         </Button>

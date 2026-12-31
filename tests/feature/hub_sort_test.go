@@ -102,3 +102,19 @@ func TestTheSortIsHandedBackAndUnknownOnesFallBackToPopular(t *testing.T) {
 		})
 	}
 }
+
+func TestAGameSaysHowManyMatchesHaveBeenPlayed(t *testing.T) {
+	client := seededGames(t)
+	changeGame(t, client, "tic-tac-toe", db.Values{"times_played": 7})
+
+	for _, game := range hubGames(client, "/") {
+		if game["id"] == "tic-tac-toe" {
+			if game["times_played"] != float64(7) {
+				t.Errorf("want 7 Matches played, got %v", game["times_played"])
+			}
+
+			return
+		}
+	}
+	t.Error("Tic-Tac-Toe isn't listed")
+}

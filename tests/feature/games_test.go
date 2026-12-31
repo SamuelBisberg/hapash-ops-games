@@ -29,6 +29,7 @@ func listed(id, name, section string, min, max, minutes int, playable bool) map[
 		"minutes":          float64(minutes),
 		"requires_sockets": false,
 		"playable":         playable,
+		"times_played":     float64(0),
 	}
 }
 
@@ -103,6 +104,7 @@ var theAnnouncedGame = map[string]any{
 	"requires_sockets": false,
 	"playable":         false,
 	"picture_url":      nil,
+	"times_played":     float64(0),
 }
 
 func TestAGameAddedOnlyToTheTableIsListedWithoutAPicture(t *testing.T) {

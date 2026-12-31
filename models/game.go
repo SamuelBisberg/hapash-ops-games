@@ -25,7 +25,7 @@ type Game struct {
 	Minutes         int        `json:"minutes" search:"filterable"`
 	RequiresSockets bool       `json:"requires_sockets" search:"filterable"`
 	Playable        bool       `json:"playable" search:"sortable"`
-	TimesPlayed     int        `json:"-" search:"sortable"`
+	TimesPlayed     int        `json:"times_played" search:"sortable"`
 	LastPlayedAt    *time.Time `json:"-" search:"sortable"`
 	// EverPlayed is computed by the database from LastPlayedAt.
 	EverPlayed bool      `json:"-" db:",default" search:"sortable"`
