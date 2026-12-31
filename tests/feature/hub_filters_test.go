@@ -64,13 +64,45 @@ func TestUnknownFilterValuesFallBackToTheDefaults(t *testing.T) {
 	} {
 		assertListed(t, client, unknown, everything...)
 		client.Get("/?"+unknown).AssertProp("query", map[string]any{
-			"q": "", "type": "", "players": 0, "length": 0, "sort": "",
+			"q": "", "type": "", "players": 0, "length": 0, "favorites": false, "sort": "",
 		})
 	}
 }
 
 func TestTheHubHandsBackTheFiltersItListedBy(t *testing.T) {
 	seededGames(t).Get("/?type=multiplayer&players=15&length=5").AssertOK().AssertProp("query", map[string]any{
-		"q": "", "type": "multiplayer", "players": 15, "length": 5, "sort": "",
+		"q": "", "type": "multiplayer", "players": 15, "length": 5, "favorites": false, "sort": "",
+	})
+}
+
+func TestFilteringByFavoritesListsOnlyThemInTheUsualOrder(t *testing.T) {
+	client := favoritingPlayer(t)
+	client.Post("/favorites/chess", nil)
+	client.Post("/favorites/memory-match", nil)
+
+	assertListed(t, client, "favorites=true", "memory-match", "chess")
+}
+
+func TestAPlayerWithNoFavoritesFiltersToNothing(t *testing.T) {
+	assertListed(t, favoritingPlayer(t), "favorites=true")
+}
+
+func TestFavoritesCombineWithTheOtherFilters(t *testing.T) {
+	client := favoritingPlayer(t)
+	client.Post("/favorites/chess", nil)
+	client.Post("/favorites/memory-match", nil)
+
+	assertListed(t, client, "favorites=true&type=multiplayer", "chess")
+	client.Get("/?favorites=true&type=multiplayer").AssertProp("query", map[string]any{
+		"q": "", "type": "multiplayer", "players": 0, "length": 0, "favorites": true, "sort": "",
+	})
+}
+
+func TestAGuestAskingForFavoritesIsListedEveryGame(t *testing.T) {
+	client := seededGames(t)
+
+	assertListed(t, client, "favorites=true", "memory-match", "tic-tac-toe", "lowest-unique-number", "code-breaker", "chess")
+	client.Get("/?favorites=true").AssertProp("query", map[string]any{
+		"q": "", "type": "", "players": 0, "length": 0, "favorites": false, "sort": "",
 	})
 }

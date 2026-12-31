@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { SlidersHorizontalIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -42,6 +43,11 @@ const sorts = [
     { value: 'popular', label: 'Popular' },
     { value: 'newest', label: 'Newest' },
     { value: 'recent', label: 'Recently played' },
+];
+
+const shows = [
+    { value: 'all', label: 'All Games' },
+    { value: 'favorites', label: 'Favorites only' },
 ];
 
 /** The row under the app bar, with the filters closed until they are asked for. */
@@ -132,6 +138,8 @@ function SortSelect({ query }: { query: HubQuery }) {
 }
 
 function Choices({ query }: { query: HubQuery }) {
+    const { user } = usePage().props.auth;
+
     return (
         <FieldGroup>
             <Choice
@@ -157,6 +165,14 @@ function Choices({ query }: { query: HubQuery }) {
                 value={String(query.length)}
                 onChoose={(value) => askHub({ ...query, length: Number(value) })}
             />
+            {user && (
+                <Choice
+                    label="Favorites"
+                    options={shows}
+                    value={query.favorites ? 'favorites' : 'all'}
+                    onChoose={(value) => askHub({ ...query, favorites: value === 'favorites' })}
+                />
+            )}
         </FieldGroup>
     );
 }

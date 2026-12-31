@@ -1,3 +1,5 @@
+import type { FavoriteGame } from '@/types/games';
+
 export interface Brand {
     name: string;
     emphasis: string;
@@ -44,6 +46,8 @@ declare module '@inertiajs/core' {
             /** The slug of this Player's Avatar. */
             avatar: string | null;
             avatars: Avatar[];
+            /** Only there once Settings has asked for it. */
+            favorite_games?: FavoriteGame[];
         };
     }
 }

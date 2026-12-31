@@ -45,14 +45,14 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	query = query.Normalized()
+	query = query.Normalized(models.CurrentUser(r) != nil)
 
-	games, err := actions.HubGames(r, query)
+	favorites, err := actions.Favorites(r, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	favorites, err := actions.Favorites(r, models.CurrentUser(r))
+	games, err := actions.HubGames(r, query, favorites)
 	if err != nil {
 		return web.Fail(err)
 	}

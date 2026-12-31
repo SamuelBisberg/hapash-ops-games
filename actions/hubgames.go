@@ -45,12 +45,15 @@ type HubQuery struct {
 	Players int `json:"players"`
 	// Length keeps only the Games that last up to that many minutes, or is 0 for any length.
 	Length int `json:"length"`
+	// Favorites keeps only the Player's Favorites.
+	Favorites bool `json:"favorites"`
 	// Sort is the order the Games are listed in.
 	Sort HubSort `json:"sort"`
 }
 
 // Normalized trims the search and puts the default in place of any value the Hub doesn't offer.
-func (q HubQuery) Normalized() HubQuery {
+// Without an Account there are no Favorites to filter by.
+func (q HubQuery) Normalized(account bool) HubQuery {
 	q.Q = strings.TrimSpace(q.Q)
 	if q.Type != games.SinglePlayer && q.Type != games.Multiplayer {
 		q.Type = ""
@@ -64,12 +67,14 @@ func (q HubQuery) Normalized() HubQuery {
 	if q.Sort != Newest && q.Sort != RecentlyPlayed {
 		q.Sort = Popular
 	}
+	q.Favorites = q.Favorites && account
 
 	return q
 }
 
 // HubGames lists the Games for the Hub that the query asks for, the playable ones first.
-func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
+// favorites are the Player's, for a query that asks for only those.
+func HubGames(ctx context.Context, asked HubQuery, favorites []games.ID) ([]HubGame, error) {
 	query := sorted(search.Query[models.Game](asked.Q).OrderByDesc("playable"), asked.Sort)
 	if !services.From(ctx).Sockets {
 		query = query.WhereEq("requires_sockets", false)
@@ -83,6 +88,9 @@ func HubGames(ctx context.Context, asked HubQuery) ([]HubGame, error) {
 	if asked.Length > 0 {
 		// 0 minutes is a length that isn't known.
 		query = query.WhereGt("minutes", 0).WhereLe("minutes", asked.Length)
+	}
+	if asked.Favorites {
+		query = query.WhereIn("game_id", favorites)
 	}
 	found, err := query.Get(ctx)
 	if err != nil {

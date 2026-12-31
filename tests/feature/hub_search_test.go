@@ -65,5 +65,5 @@ func TestSearchingFindsAGameThatRequiresSocketsWhileTheyAreOn(t *testing.T) {
 }
 
 func TestTheHubHandsBackTheSearchItListedBy(t *testing.T) {
-	seededGames(t).Get("/?q=%20chess%20").AssertOK().AssertProp("query", map[string]any{"q": "chess", "type": "", "players": 0, "length": 0, "sort": ""})
+	seededGames(t).Get("/?q=%20chess%20").AssertOK().AssertProp("query", map[string]any{"q": "chess", "type": "", "players": 0, "length": 0, "favorites": false, "sort": ""})
 }

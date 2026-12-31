@@ -1,8 +1,9 @@
-import { LockIcon, PaletteIcon, SmileIcon, UserIcon } from 'lucide-react';
+import { HeartIcon, LockIcon, PaletteIcon, SmileIcon, UserIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AppearanceSection } from '@/components/settings/appearance-section';
 import { AvatarSection } from '@/components/settings/avatar-section';
+import { FavoritesSection } from '@/components/settings/favorites-section';
 import { ProfileSection } from '@/components/settings/profile-section';
 import { SecuritySection } from '@/components/settings/security-section';
 import {
@@ -31,6 +32,7 @@ import type { User } from '@/types/inertia';
 const sections = [
     { name: 'Profile', icon: UserIcon, Section: ProfileSection },
     { name: 'Avatar', icon: SmileIcon, Section: AvatarSection },
+    { name: 'Favorites', icon: HeartIcon, Section: FavoritesSection },
     { name: 'Security', icon: LockIcon, Section: SecuritySection },
     { name: 'Appearance', icon: PaletteIcon, Section: AppearanceSection },
 ];

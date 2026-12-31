@@ -18,6 +18,12 @@ export interface HubGame extends Game {
     picture_url: string | null;
 }
 
+/** A Favorite as Settings lists it. */
+export interface FavoriteGame {
+    id: string;
+    name: string;
+}
+
 /** What a Player asks of the Hub's list, as its query string holds it. */
 export interface HubQuery {
     q: string;
@@ -27,6 +33,8 @@ export interface HubQuery {
     players: number;
     /** The most minutes a Match may last, or 0 for any length. */
     length: number;
+    /** Only the Player's Favorites. Always false for a Guest. */
+    favorites: boolean;
     /** Empty for Popular. */
     sort: '' | 'newest' | 'recent';
 }
