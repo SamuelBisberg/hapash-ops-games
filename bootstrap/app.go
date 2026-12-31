@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"github.com/spatie/laravel-medialibrary-go"
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -9,6 +10,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
@@ -57,13 +59,14 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
+		Packages: []laravel.Package{medialibrary.New()},
 	}
 }
 
 func configure(cfg *config.Config, env *config.Env) {
 	cfg.App.Name = brand.App.Name
 	signin.Configure(cfg, env)
-	sockets.Configure(cfg)
+	sockets.Configure(cfg, env)
 }
 
 func share(r *web.Request) (inertia.Props, error) {
@@ -74,10 +77,18 @@ func share(r *web.Request) (inertia.Props, error) {
 		return nil, err
 	}
 
+	// Before any handler, so that a Player takes their Avatar into the Rooms they join.
+	avatar, err := actions.EnsureAvatar(r)
+	if err != nil {
+		return nil, err
+	}
+
 	return inertia.Props{
-		"brand":  brand.App,
-		"status": r.Session().Get("status"),
-		"auth":   inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
+		"brand":   brand.App,
+		"avatar":  avatar,
+		"avatars": inertia.Once(inertia.Lazy(actions.Avatars)),
+		"status":  r.Session().Get("status"),
+		"auth":    inertia.Props{"user": user, "has_password": user != nil && user.HasPassword()},
 		// The browser connects only when it is told where to.
 		"sockets": server,
 	}, nil

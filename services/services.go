@@ -2,13 +2,12 @@ package services
 
 import (
 	"context"
-	"log/slog"
-	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 
 	"app/support/games"
+	"app/support/sockets"
 )
 
 type Services struct {
@@ -21,30 +20,8 @@ type Services struct {
 func New(env *config.Env, app *laravel.App) Services {
 	return Services{
 		Games:   games.All,
-		Sockets: sockets(env),
+		Sockets: sockets.Chosen(env) != sockets.Polling,
 	}
-}
-
-// sockets reports whether SOCKETS_ENABLED is on and the Reverb credentials it needs are set.
-func sockets(env *config.Env) bool {
-	if !env.Bool("SOCKETS_ENABLED") {
-		return false
-	}
-
-	var missing []string
-	for _, variable := range []string{"REVERB_APP_ID", "REVERB_APP_KEY", "REVERB_APP_SECRET"} {
-		if env.String(variable) == "" {
-			missing = append(missing, variable)
-		}
-	}
-	if len(missing) > 0 {
-		slog.Warn("Sockets are enabled but stay off, as they have no credentials.",
-			"missing", strings.Join(missing, ", "))
-
-		return false
-	}
-
-	return true
 }
 
 // OfferedGames returns the Games that can be played as the application is set up.

@@ -10,6 +10,7 @@ import (
 
 	"app/models"
 	"app/rules"
+	"app/support/guest"
 	"app/support/signin"
 )
 
@@ -44,7 +45,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user := models.User{Name: form.Name, Email: form.Email, Password: &password}
+	user := models.User{Name: form.Name, Email: form.Email, Password: &password, Avatar: guest.Avatar(r)}
 	if err := model.Create(r, &user); err != nil {
 		return web.Fail(rules.UserWriteError(err, nil))
 	}
@@ -52,6 +53,8 @@ func Store(r *web.Request) *web.Response {
 	if err := auth.Login(r, &user, false); err != nil {
 		return web.Fail(err)
 	}
+
+	inertia.Flash(r, "choose_avatar", true)
 
 	return web.RedirectRoute("home")
 }

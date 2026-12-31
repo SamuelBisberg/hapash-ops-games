@@ -53,6 +53,7 @@ type RoomPlayer struct {
 	UserID   *int64           `json:"-"`
 	GuestKey *string          `json:"-"`
 	Nickname string           `json:"nickname"`
+	Avatar   *string          `json:"avatar"`
 	Status   RoomPlayerStatus `json:"status"`
 	Ready    bool             `json:"ready" db:",default"`
 	// Picked is true for those the Host picked to play the next Match.

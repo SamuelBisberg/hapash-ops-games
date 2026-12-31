@@ -3,8 +3,8 @@ import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { AccountControls } from '@/components/account-controls';
-import { LiveNowSwitch } from '@/components/live-now-switch';
-import { RoomCodeForm } from '@/components/room-code-form';
+import { GuestAvatar } from '@/components/guest-avatar';
+import { JoinGame } from '@/components/join-game';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/wordmark';
@@ -22,18 +22,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <Link href="/">
                     <Wordmark />
                 </Link>
-                {/* On a phone the code field takes a line of its own. */}
-                {component === 'Hub' && (
-                    <RoomCodeForm className="order-last w-full sm:order-none sm:ml-auto sm:w-auto" />
-                )}
-                <div className="flex items-center gap-2">
-                    {component === 'Hub' && <LiveNowSwitch />}
+                <div className="ml-auto flex items-center gap-2">
+                    {component === 'Hub' && <JoinGame />}
                     {user ? (
                         <AccountControls user={user} />
                     ) : (
-                        <Button variant="ghost" asChild>
-                            <Link href="/login">Log in</Link>
-                        </Button>
+                        <>
+                            <Button variant="ghost" asChild>
+                                <Link href="/login">Log in</Link>
+                            </Button>
+                            <GuestAvatar />
+                        </>
                     )}
                 </div>
             </header>

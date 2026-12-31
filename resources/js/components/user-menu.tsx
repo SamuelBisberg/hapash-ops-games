@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { LogOutIcon, SettingsIcon } from 'lucide-react';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { PlayerAvatar } from '@/components/player-avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -18,10 +18,8 @@ export function UserMenu({ user, onOpenSettings }: { user: User; onOpenSettings:
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu">
-                    <Avatar>
-                        <AvatarFallback>{initials(user.name)}</AvatarFallback>
-                    </Avatar>
+                <Button variant="ghost" size="icon" className="size-11 rounded-full" aria-label="Account menu">
+                    <PlayerAvatar slug={user.avatar} nickname={user.name} className="size-11" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -47,15 +45,4 @@ export function UserMenu({ user, onOpenSettings }: { user: User; onOpenSettings:
             </DropdownMenuContent>
         </DropdownMenu>
     );
-}
-
-/** The first letter of the Nickname's first and last words, in any script. */
-function initials(nickname: string) {
-    const words = nickname.split(/\s+/);
-    const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-
-    return ends
-        .map((word) => Array.from(word)[0])
-        .join('')
-        .toUpperCase();
 }

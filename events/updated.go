@@ -4,6 +4,8 @@ import (
 	"strconv"
 
 	"go.laravel.com/broadcast"
+
+	"app/support/sockets"
 )
 
 const HubChannel = "hub"
@@ -37,7 +39,7 @@ func (Updated) BroadcastNow() bool {
 	return true
 }
 
-// BroadcastVia leaves SOCKETS_ENABLED alone to decide, whatever BROADCAST_CONNECTION is.
+// BroadcastVia leaves LIVE_UPDATES alone to decide, whatever BROADCAST_CONNECTION is.
 func (Updated) BroadcastVia() string {
-	return "reverb"
+	return sockets.Connection
 }

@@ -20,6 +20,10 @@ _Avoid_: Profile, membership
 The name a Player is shown by. No two Accounts share one, ignoring upper and lower case. A Guest can't take an Account's Nickname, and no two Players in a Room share one.
 _Avoid_: Username, display name
 
+**Avatar**:
+The picture a Player is shown by, chosen from a set the app provides. Every Player has one: an Account keeps it, and a Guest has it for the visit.
+_Avoid_: Profile picture, photo
+
 **Hub**:
 The home of the app, where Players find games.
 _Avoid_: Dashboard, lobby

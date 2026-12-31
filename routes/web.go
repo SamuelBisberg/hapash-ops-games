@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/accounts"
+	"app/handlers/avatars"
 	"app/handlers/hub"
 	"app/handlers/joinrequests"
 	"app/handlers/livejoinrequests"
@@ -54,12 +55,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Put("/rooms/{code}/picks", roompicks.Update).Name("rooms.picks.update")
 	route.Put("/rooms/{code}/settings", roomsettings.Update).Name("rooms.settings.update")
 	route.Post("/rooms/{code}/matches", roommatches.Store).Name("rooms.matches.store")
+	route.Delete("/rooms/{code}/matches", roommatches.Destroy).Name("rooms.matches.destroy")
 	route.Post("/rooms/{code}/choices", roomchoices.Store).Name("rooms.choices.store")
 	route.Post("/rooms/{code}/listing", roomlisting.Store).Name("rooms.listing.store")
 	route.Delete("/rooms/{code}/listing", roomlisting.Destroy).Name("rooms.listing.destroy")
 
 	route.Get("/memory-match", memorymatches.Show).Name("memory-match").WithHead(head.Head{Title: "Memory Match"})
 	route.Post("/memory-match", memorymatches.Store)
+	route.Delete("/memory-match", memorymatches.Destroy)
+	route.Put("/avatar", avatars.Update).Name("avatar.update")
 	route.Post("/memory-match/flips", memoryflips.Store)
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {

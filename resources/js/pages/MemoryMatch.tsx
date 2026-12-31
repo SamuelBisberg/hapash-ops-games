@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { EndMatchButton } from '@/components/end-match-button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -83,6 +84,7 @@ export default function MemoryMatch({ match }: { match: Match | null }) {
             )}
             <Board cards={match.board.cards} />
             <NewMatch label="New Match" />
+            {!match.finished && <EndMatchButton action="/memory-match" />}
         </div>
     );
 }

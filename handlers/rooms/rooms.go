@@ -79,11 +79,12 @@ type joinRequest struct {
 }
 
 type roomPlayer struct {
-	ID       int64  `json:"id"`
-	Nickname string `json:"nickname"`
-	Host     bool   `json:"host"`
-	You      bool   `json:"you"`
-	Ready    bool   `json:"ready"`
+	ID       int64   `json:"id"`
+	Nickname string  `json:"nickname"`
+	Avatar   *string `json:"avatar"`
+	Host     bool    `json:"host"`
+	You      bool    `json:"you"`
+	Ready    bool    `json:"ready"`
 	// Plays is false for those who sit the next Match out, as the Game takes no more.
 	Plays bool `json:"plays"`
 	// Waits is true for those who aren't in the Match being played.
@@ -228,6 +229,7 @@ func viewOf(r *web.Request, room models.Room, game games.Game, player actions.Pl
 		view.Players = append(view.Players, roomPlayer{
 			ID:       member.Place.ID,
 			Nickname: member.Place.Nickname,
+			Avatar:   member.Place.Avatar,
 			Host:     member.Host,
 			You:      member.You,
 			Ready:    member.Place.Ready,

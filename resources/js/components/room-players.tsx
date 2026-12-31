@@ -1,5 +1,5 @@
+import { PlayerAvatar } from '@/components/player-avatar';
 import { RemovePlayerButton } from '@/components/remove-player-button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { RoomPlayer } from '@/types/rooms';
@@ -30,9 +30,7 @@ export function RoomPlayers({ code, players, capacity, playing, host, size, clas
                 <ul className="flex flex-col gap-3">
                     {players.map((player) => (
                         <li key={player.id} className="flex items-center gap-3">
-                            <Avatar size="sm">
-                                <AvatarFallback>{Array.from(player.nickname)[0]?.toUpperCase()}</AvatarFallback>
-                            </Avatar>
+                            <PlayerAvatar slug={player.avatar} nickname={player.nickname} />
                             <bdi className="min-w-0 flex-1 truncate">{player.nickname}</bdi>
                             {player.you && <Badge variant="outline">You</Badge>}
                             {player.ready && <Badge variant="secondary">Ready</Badge>}

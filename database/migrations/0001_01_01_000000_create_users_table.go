@@ -16,6 +16,7 @@ func createUsersTable(ctx context.Context) error {
 		table.String("password").Nullable()
 		table.String("provider").Nullable()
 		table.String("provider_id").Nullable()
+		table.String("avatar").Nullable()
 		table.RememberToken()
 		table.Timestamps()
 

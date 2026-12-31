@@ -13,6 +13,7 @@ func createRoomPlayersTable(ctx context.Context) error {
 		table.ForeignID("user_id").Nullable().Constrained().NullOnDelete()
 		table.String("guest_key").Nullable()
 		table.String("nickname")
+		table.String("avatar").Nullable()
 		table.String("status")
 		table.Boolean("ready").Default(false)
 		table.Boolean("picked").Default(false)

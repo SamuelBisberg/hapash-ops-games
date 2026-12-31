@@ -17,7 +17,7 @@ import (
 // socketsSwitchedOn turns sockets on, with the credentials they need.
 func socketsSwitchedOn() laraveltest.Option {
 	return laraveltest.Env(map[string]string{
-		"SOCKETS_ENABLED":   "true",
+		"LIVE_UPDATES":      "reverb",
 		"REVERB_APP_ID":     "app-id",
 		"REVERB_APP_KEY":    "app-key",
 		"REVERB_APP_SECRET": "app-secret",
@@ -132,4 +132,42 @@ func TestSuchARoomIsNeitherListedNorAskedIntoWhileSocketsAreOff(t *testing.T) {
 	assertNothingLive(t, gil)
 	askToJoin(gil, path, "Gil").AssertRedirect("/").AssertInvalidMessage("live", needsSockets)
 	liv.Get(path).AssertRedirectToRoute("home").AssertInvalidMessage("live", needsSockets)
+}
+
+func TestSockudoHasItsOwnCredentialsAndAddress(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"LIVE_UPDATES":       "sockudo",
+		"SOCKUDO_APP_ID":     "sockudo-id",
+		"SOCKUDO_APP_KEY":    "sockudo-key",
+		"SOCKUDO_APP_SECRET": "sockudo-secret",
+		"SOCKUDO_HOST":       "sockets.example.com",
+		"SOCKUDO_PORT":       "443",
+		"SOCKUDO_SCHEME":     "https",
+	}))
+
+	client.Get("/").
+		AssertProp("sockets", map[string]any{"key": "sockudo-key", "host": "sockets.example.com", "port": 443, "scheme": "https"}).
+		AssertDontSee("sockudo-secret")
+}
+
+func TestSockudoWithoutItsCredentialsPolls(t *testing.T) {
+	logs := capturedLogs(t)
+	client := tests.New(t, socketsSwitchedOn(), laraveltest.Env(map[string]string{"LIVE_UPDATES": "sockudo"}))
+
+	client.Get("/").AssertProp("sockets", nil)
+
+	if !strings.Contains(logs.String(), "SOCKUDO_APP_ID") {
+		t.Errorf("want the log to name what is missing, got:\n%s", logs)
+	}
+}
+
+func TestAnUnknownDriverPolls(t *testing.T) {
+	logs := capturedLogs(t)
+	client := tests.New(t, socketsSwitchedOn(), laraveltest.Env(map[string]string{"LIVE_UPDATES": "soketi"}))
+
+	client.Get("/").AssertProp("sockets", nil)
+
+	if !strings.Contains(logs.String(), "driver=soketi") {
+		t.Errorf("want the log to name the driver, got:\n%s", logs)
+	}
 }

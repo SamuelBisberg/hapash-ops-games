@@ -8,6 +8,13 @@ export interface Brand {
 
 export type SocialProvider = 'google' | 'github' | 'microsoft';
 
+export interface Avatar {
+    slug: string;
+    collection: string;
+    name: string;
+    url: string;
+}
+
 /** Where the browser hears of changes. */
 export interface SocketServer {
     key: string;
@@ -21,6 +28,7 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    avatar: string | null;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;
@@ -33,6 +41,9 @@ declare module '@inertiajs/core' {
             auth: { user: User | null; has_password: boolean };
             /** Null while sockets are off. */
             sockets: SocketServer | null;
+            /** The slug of this Player's Avatar. */
+            avatar: string | null;
+            avatars: Avatar[];
         };
     }
 }
